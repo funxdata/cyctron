@@ -2,7 +2,8 @@
 
 本地运行的 HTTP + WebSocket + SSE 服务，核心业务通过 **动态库插件** 扩展。
 
-- 默认监听 `0.0.0.0:44944`
+- 默认监听 `127.0.0.1:44944`（同时尝试 `[::1]:44944`；IPv6 不可用时仅告警）
+- 默认只接受本机 Host/Origin；需要局域网访问时显式 `-host 0.0.0.0`，可用 `-token` 增加鉴权
 - C11 + CMake，跨 Windows / Linux / macOS
 - 插件通过 libffi 调用，支持 Rust / C / C++ 动态库
 - 事件推送：WebSocket、SSE、NNG IPC
@@ -15,7 +16,7 @@
 | 静态文件 | `/`、`/assets/*` | 优先 `web/index.html`，否则内置首页；带后缀/`/assets` 映射 `web/` |
 | WebSocket | `/soket` | 实时任务命令（bind/msg/status/remove） |
 | SSE | `/sse` | 服务器事件流，支持 `Last-Event-ID` 续传 |
-| NNG IPC | `ipc:///tmp/cyctron.sock` | 全局事件 PUB；每任务独立 PUB |
+| NNG IPC | `ipc:///tmp/cyctron.sock` | 全局事件 PUB；每任务独立 PUB；socket 权限 `0600` |
 
 ## 快速开始
 
@@ -53,12 +54,15 @@ cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.so    
 
 ```bash
 cd .dytes
-./cyctron.exe start            # Windows
+./cyctron.exe start            # Windows，默认 127.0.0.1:44944（并尝试 [::1]:44944）
 ./cyctron start                # Linux / macOS
 # 或指定端口
 ./cyctron.exe start -port 44944
+# 后台/服务化运行时不随父进程退出
+./cyctron.exe start -no-parent-watch
 
-# 停止（在 .dytes 目录执行，读取 cyctron.pid）
+# 状态 / 停止（在 .dytes 目录执行，读取 cyctron.pid）
+./cyctron.exe status
 ./cyctron.exe stop
 ```
 

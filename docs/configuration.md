@@ -5,27 +5,46 @@
 ```bash
 cd .dytes
 ./cyctron.exe help
-./cyctron.exe start [-port <port>]
+./cyctron.exe start [-port <port>] [-host <addr>] [-token <token>] \
+                    [-parent-pid <pid>] [-no-parent-watch]
 ./cyctron.exe stop
+./cyctron.exe status
 ./cyctron.exe reload
 ```
 
 | 命令 | 说明 |
 | --- | --- |
-| `start` | 启动 HTTP + WebSocket 服务，默认 `0.0.0.0:44944` |
+| `start` | 启动 HTTP + WebSocket 服务，默认 `127.0.0.1:44944`（并尝试 `[::1]:44944`） |
 | `start -port 8080` | 指定端口（1–65535） |
-| `stop` | 读取启动目录的 `cyctron.pid` 并停止服务；Linux/macOS 发 SIGTERM，Windows 调用 TerminateProcess |
+| `start -host 0.0.0.0` | 显式绑定其它地址；非 loopback 时启动日志会告警 |
+| `start -token <token>` | 要求 HTTP/WS 携带 token（也可用 `CYCTRON_TOKEN`） |
+| `start -parent-pid <pid>` | 监视指定进程，进程退出时 cyctron 自行退出 |
+| `start -no-parent-watch` | 关闭父进程监视（后台/服务化场景） |
+| `stop` | 读取启动目录的 `cyctron.pid` 并停止服务；Linux/macOS 发 SIGTERM 并等待退出，Windows 调用 TerminateProcess |
+| `status` | 读取 `cyctron.pid`，报告 running / not running / stale |
 | `reload` | 不支持（当前没有配置文件），返回非 0 |
 | `help` | 显示帮助 |
 
-> `cyctron.pid` 在启动目录生成，已加入 `.gitignore`；`stop` 需要在同一目录执行。
+> `cyctron.pid` 在启动目录生成，已加入 `.gitignore`；`stop`/`status` 需要在同一目录执行。
+> 启动时会检测 `cyctron.pid` 中的进程；已有实例存活则拒绝启动，陈旧 pid 与
+> `/tmp/cyctron.sock` 会被清理。
 > `SIGINT`/`SIGTERM` 会触发主循环退出，并按逆序清理 worker、realtime、NNG 与 mongoose。
 
-## 2. 端口与监听地址
+## 2. 端口、监听地址与进程生命周期
 
-- 默认 host：`0.0.0.0`
+- 默认 host：`127.0.0.1`，同时监听 `[::1]`（IPv6 不可用时仅告警）
 - 默认 port：`44944`
-- 修改方式：`start -port <port>`
+- 修改方式：`start -port <port>`；绑定其它地址用 `start -host <addr>`
+
+进程生命周期：
+
+- 默认监视启动 cyctron 的父进程；父进程退出（包括崩溃被 init 收养）后，cyctron
+  在下一次每秒检查时退出并清理端口、pid 与 IPC socket。Linux 额外使用
+  `prctl(PR_SET_PDEATHSIG, SIGTERM)` 立即响应。
+- 从终端 / nohup / systemd 等场景如果不希望随父进程退出，使用 `-no-parent-watch`。
+- `-parent-pid <pid>` 可显式指定要监视的进程（例如由桌面外壳传入自身 PID）。
+- 启动前会清理上一次异常退出留下的 `cyctron.pid` 与 `/tmp/cyctron.sock`。
+- `/tmp/cyctron.sock` 创建后会被 `chmod 0600`，仅当前用户可连接。
 
 ## 3. 目录约定
 
@@ -58,9 +77,24 @@ cd .dytes
 主程序没有集中的 `config.h`；平台路径/扩展名由 `include/global.h` 控制，
 请求体上限由 mongoose 默认配置决定。
 
-## 6. CORS
+## 6. 请求准入与 CORS
 
-所有普通响应带：
+所有 HTTP/WS 请求在路由前统一校验（`src/auth.c`）：
+
+| 检查 | 规则 |
+| --- | --- |
+| `Host` | 默认仅允许 `127.0.0.1` / `localhost` / `[::1]`；显式 `-host` 非 loopback 时放宽 |
+| `Origin` | 无 Origin、`null`、loopback 源放行；显式绑定局域网时同源放行；其它跨站源返回 403 |
+| token | 配置 `-token` / `CYCTRON_TOKEN` 后，要求 `X-Cyctron-Token`、`Authorization: Bearer` 或 `?token=`；缺失/错误返回 401 |
+
+`OPTIONS` 预检只做 Host/Origin 校验，不要求 token。被拒绝时返回 JSON：
+
+```json
+{"error":403,"message":"Forbidden Origin"}
+{"error":401,"message":"Unauthorized"}
+```
+
+通过校验的普通响应仍带：
 
 ```
 Access-Control-Allow-Origin: *
@@ -72,12 +106,13 @@ Access-Control-Allow-Origin: *
 
 | 变量 | 作用 | 使用方 |
 | --- | --- | --- |
+| `CYCTRON_TOKEN` | 等价于 `start -token <token>` | `src/main.c` |
 | `STRESS_REPORT_DIR` | 压力测试结果目录 | `tests/stress_report.h` |
 
 ## 8. 日志
 
 - 使用 `crates/log`，默认输出到控制台/stderr。
-- 组件前缀：`[WS]`、`[SSE]`、`[Scheduler]`、`[NNG]`、`[EventPusher]`、`[CALDYN]`。
+- 组件前缀：`[Main]`、`[WS]`、`[SSE]`、`[Scheduler]`、`[NNG]`、`[EventPusher]`、`[CALDYN]`。
 - Release 构建在 Windows 下使用 `-mwindows`（无控制台），调试时建议使用 Debug 构建。
 
 ## 9. 发布配置

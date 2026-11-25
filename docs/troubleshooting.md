@@ -5,18 +5,31 @@
 ### 端口被占用
 
 ```
-Error starting HTTP+WS server on http://0.0.0.0:44944
+failed to listen on http://127.0.0.1:44944
 ```
 
 - 换端口：`cd .dytes && ./cyctron.exe start -port 44945`（Linux/macOS 用 `./cyctron`）
 - 查占用：`netstat -ano | findstr :44944`（Windows）/
   `lsof -i :44944`（Linux/macOS）
+- 若 `cyctron.pid` 指向仍在运行的实例，先执行 `./cyctron.exe stop`；
+  也可用 `./cyctron.exe status` 确认。
 
 ### 启动后立即退出
 
+- 默认监视父进程：启动它的 shell/外壳退出后 cyctron 会自行退出，这是预期行为。
+  后台或服务化运行时加 `-no-parent-watch`。
 - 确认在 `.dytes/`（本地测试）或包含 `libary/` 的目录运行；插件/静态目录是相对路径。
 - 检查 `event_pusher_init` 日志；NNG 监听失败只记录错误，不会阻止 HTTP 启动。
 - Windows Release 使用 `-mwindows`，无控制台；用 Debug 构建或在命令行观察日志。
+
+### 请求返回 403 / 401
+
+- `Forbidden Host`：请求的 `Host` 不是 loopback；用 `127.0.0.1` / `localhost`，
+  或启动时显式 `-host <局域网地址>`。
+- `Forbidden Origin`：浏览器页面不是本机/同源页面；从 `http://127.0.0.1:44944`
+  打开界面，或为桌面外壳配置允许的 loopback 源。
+- `Unauthorized`：启动时配置了 `-token` / `CYCTRON_TOKEN`，请求需带
+  `X-Cyctron-Token`、`Authorization: Bearer <token>` 或 `?token=<token>`。
 
 ## 2. 插件
 

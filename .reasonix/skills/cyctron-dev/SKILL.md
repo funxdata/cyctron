@@ -6,7 +6,7 @@ description: cyctron 项目开发约定：CMake 构建、ctest 测试、插件�
 # cyctron 开发技能
 
 本地 HTTP + WebSocket + SSE 服务，C11 + CMake，跨 Windows / Linux / macOS。
-核心业务通过动态库插件（libffi）扩展，默认监听 `0.0.0.0:44944`。
+核心业务通过动态库插件（libffi）扩展，默认监听 `127.0.0.1:44944`（并尝试 `[::1]:44944`）。
 
 ## 目录速查
 

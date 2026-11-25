@@ -67,6 +67,10 @@ ipc:///tmp/cyctron.sock
 
 类型：PUB。所有 `event_push*` 事件都会发布到这里，供外部订阅者消费。
 
+POSIX 平台上 socket 创建后会 `chmod 0600`，仅当前用户可连接；启动前与退出时都会
+清理残留文件。若订阅端看到 `Connection refused` / 文件不存在，先确认 cyctron
+已启动并检查 `[NNG] Listening on ...` 日志。
+
 ### 3.2 每任务通道
 
 `rt_start_task` 为每个任务创建 PUB 并监听：

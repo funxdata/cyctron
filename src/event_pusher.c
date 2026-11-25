@@ -7,8 +7,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 #include <time.h>
 #include <pthread.h>
+#ifndef _WIN32
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 #include <nng/nng.h>
 #include <nng/protocol/pubsub0/pub.h>
 
@@ -26,13 +31,20 @@ static void nng_init_internal(void) {
         return;
     }
 
-    const char *ipc_path = "ipc:///tmp/cyctron.sock";
+    const char *ipc_path = "ipc://" CYCTRON_IPC_PATH;
     rv = nng_listen(g_nng_sock, ipc_path, NULL, 0);
     if (rv != 0) {
         log_error("[NNG] nng_listen %s failed: %s", ipc_path, nng_strerror(rv));
         nng_close(g_nng_sock);
         return;
     }
+
+#ifndef _WIN32
+    // IPC socket 默认受 umask 影响（常见为 775）；只允许当前用户连接。
+    if (chmod(CYCTRON_IPC_PATH, 0600) != 0) {
+        log_warn("[NNG] chmod %s 0600 failed: %s", CYCTRON_IPC_PATH, strerror(errno));
+    }
+#endif
 
     g_nng_initialized = 1;
     log_info("[NNG] Listening on %s", ipc_path);
@@ -69,6 +81,9 @@ void event_pusher_cleanup(void) {
     if (g_nng_initialized) {
         nng_close(g_nng_sock);
         g_nng_initialized = 0;
+#ifndef _WIN32
+        unlink(CYCTRON_IPC_PATH);
+#endif
     }
     g_initialized = false;
     pthread_mutex_lock(&g_ws_mutex);

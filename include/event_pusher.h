@@ -5,6 +5,9 @@
 #include <stddef.h>
 #include <stdbool.h>
 
+// 全局事件 PUB 的 IPC 地址；main 与 event_pusher 共用，便于启动/退出时清理。
+#define CYCTRON_IPC_PATH "/tmp/cyctron.sock"
+
 struct mg_connection;
 
 #ifdef __cplusplus

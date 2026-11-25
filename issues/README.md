@@ -1,5 +1,30 @@
 # 已知问题索引
 
+## 线上 GitHub issues
+
+镜像自 <https://github.com/funxdata/cyctron/issues>（同步于 2026-11-25，全量 6 条；
+Pull Request 不在镜像范围）。状态以线上为准，镜像文件只读参考。
+
+| 编号 | 标题 | 状态 | 本地镜像 |
+| --- | --- | --- | --- |
+| #9 | 移动介质（exFAT）上 SQLite 使用 WAL：拔盘/断电易损坏，建议按文件系统切换日志模式 | open | [9-sqlite-wal-exfat.md](./github/9-sqlite-wal-exfat.md) |
+| #8 | 父进程 Piksel 崩溃后 cyctron 不会退出，继续占用 44944 与 /tmp/cyctron.sock | open | [8-orphan-process-parent-crash.md](./github/8-orphan-process-parent-crash.md) |
+| #7 | 本地服务监听 0.0.0.0:44944，前端 FFI 接口无鉴权，局域网内可直接访问 | open | [7-unauthenticated-0.0.0.0-listen.md](./github/7-unauthenticated-0.0.0.0-listen.md) |
+| #6 | /material_lib 的 file_search 被解析为 post_material_search，返回 500103 | open | [6-material-lib-file-search-symbol.md](./github/6-material-lib-file-search-symbol.md) |
+| #5 | 1.0.16 发布未同步分发清单 checksum（期望 684600 / 实际 769968） | closed | [5-manifest-checksum-desync.md](./github/5-manifest-checksum-desync.md) |
+| #4 | linux 平台已有发布产物，但清单缺少 platform-exports，导致 linux 上安装成 Windows exe | closed | [4-linux-platform-exports.md](./github/4-linux-platform-exports.md) |
+
+### 本地处理记录（2026-11-25）
+
+| 编号 | 本地状态 | 处理内容 |
+| --- | --- | --- |
+| #7 | fixed（待发布） | 默认仅监听 `127.0.0.1` + `[::1]`；统一 Host/Origin 校验；可选 `-token`；`/tmp/cyctron.sock` chmod `0600` |
+| #8 | fixed（待发布） | 父进程监视（Linux `PR_SET_PDEATHSIG` + 跨平台轮询）；启动实例检测；stale pid/socket 清理；新增 `status`，`stop` 等待退出 |
+| #6 | 已移交 `dytescn/material_lib` | 根因在 material_lib：内部调用 chatllm 的 `post_material_search` 不存在，且本库仍是旧 ABI（无 `_v2`）；由 material_lib 仓库修复 |
+| #9 | 已移交 `funxdata/database` | cyctron 不打开 SQLite；根因是 database 库无条件设置 `journal_mode=WAL` + `synchronous=NORMAL`，需按文件系统切换 |
+
+## 本地静态扫描（2026-11-18）
+
 本目录记录对 `main` 分支（2026-11-18）的一次静态代码扫描结果。每条问题独立成文，
 包含位置、现象、影响与建议修复方向；修复后请更新本表的状态列。
 

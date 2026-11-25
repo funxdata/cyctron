@@ -11,6 +11,7 @@
 #include "handler_sse.h"
 #include "plugin_path.h"
 #include "uri.h"
+#include "auth.h"
 
 extern struct mg_connection *g_ws_conn;
 extern pthread_mutex_t g_ws_mutex;
@@ -23,7 +24,10 @@ void ev_handler(struct mg_connection *c, int ev, void *ev_data) {
             int len = hm->method.len < sizeof(method) - 1 ? (int)hm->method.len : sizeof(method) - 1;
             memcpy(method, hm->method.buf, len);
             method[len] = '\0';
-            
+
+            // ====== Host / Origin / token 校验（含 WebSocket 升级） ======
+            if (!auth_check_http(c, hm)) return;
+
             // ====== OPTIONS ======
             if (strcmp(method, "OPTIONS") == 0) {
                 mg_http_reply(c, 204,

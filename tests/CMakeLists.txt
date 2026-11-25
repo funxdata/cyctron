@@ -99,6 +99,12 @@ target_include_directories(test_json_validate PRIVATE ../include)
 target_link_libraries(test_json_validate PRIVATE ${PLATFORM_LIBS})
 add_test(NAME json_validate COMMAND test_json_validate)
 
+# ---------- auth policy: Host / Origin / token ----------
+add_executable(test_auth test_auth.c ../src/auth.c ../crates/mongoose/mongoose.c)
+target_include_directories(test_auth PRIVATE ../include ../crates/mongoose)
+target_link_libraries(test_auth PRIVATE ${PLATFORM_LIBS})
+add_test(NAME auth COMMAND test_auth)
+
 # ---------- URI utilities: pure functions ----------
 add_executable(test_uri_utils test_uri_utils.c
     ../src/core/uri.c ../src/handler_utils.c)

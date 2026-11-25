@@ -48,6 +48,7 @@ add_subdirectory(crates/nng)
 # =====================================================
 set(CORE_SOURCES
     src/main.c
+    src/auth.c
     src/realtime.c
     src/handler.c
     src/event_pusher.c
@@ -188,6 +189,9 @@ target_link_libraries(cyctron PRIVATE
     ${FFI_LIBRARIES}
     nng
 )
+
+# 默认同时监听 127.0.0.1 与 ::1，需要 mongoose 启用 IPv6 地址族。
+target_compile_definitions(cyctron PRIVATE MG_ENABLE_IPV6=1)
 
 # 主程序生成到 .dytes/（本地测试环境），避免污染仓库根目录
 set(CT_BIN_DIR "${CMAKE_SOURCE_DIR}/.dytes")

@@ -1,6 +1,7 @@
 # HTTP 路由
 
-默认监听：`http://0.0.0.0:44944`（可用 `start -port <port>` 修改）。
+默认监听：`http://127.0.0.1:44944`，同时尝试 `http://[::1]:44944`（可用 `start -port <port>` / `start -host <addr>` 修改）。
+默认只接受本机 Host/Origin；需要局域网访问时显式 `start -host 0.0.0.0`，并建议同时配置 `-token`。
 
 cyctron 的核心职责是**调用动态库**：
 
@@ -23,6 +24,16 @@ Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
 Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, FFI-Symbol, ffi-symbol
 Access-Control-Max-Age: 86400
 ```
+
+## 请求准入
+
+路由前统一执行（见 [configuration.md](./configuration.md#6-请求准入与-cors)）：
+
+- `Host` 必须是 loopback（默认）或显式绑定地址；
+- 浏览器 `Origin` 必须是 loopback、`null` 或与请求 Host 同源，否则 403；
+- 配置 token 后，除 `OPTIONS` 外的请求需携带 `X-Cyctron-Token`、
+  `Authorization: Bearer <token>` 或 `?token=<token>`，否则 401。
+- WebSocket `/soket` 升级同样经过以上校验。
 
 ## 1. 路由总表
 
@@ -64,6 +75,9 @@ Access-Control-Max-Age: 86400
 常见错误：
 
 ```json
+{"error":401,"message":"Unauthorized"}
+{"error":403,"message":"Forbidden Host"}
+{"error":403,"message":"Forbidden Origin"}
 {"error":404,"message":"Not Found"}
 {"error":404,"message":"Plugin Not Found"}
 {"error":400,"message":"Bad Request"}
