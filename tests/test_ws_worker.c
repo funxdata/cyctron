@@ -59,15 +59,6 @@ int call_local_dyn_libffi(const char *path, const char *fn,
     return -1;
 }
 
-/* Stub required by ws_worker.c default executor (ABI v2). */
-int call_local_dyn_libffi_v2(const char *path, const char *fn,
-                             const char *in, char **out, size_t *out_len) {
-    (void)path; (void)fn; (void)in;
-    if (out) *out = NULL;
-    if (out_len) *out_len = 0;
-    return -1;
-}
-
 #define MAX_RESULTS 128
 static char *g_results[MAX_RESULTS];
 static int g_result_count = 0;

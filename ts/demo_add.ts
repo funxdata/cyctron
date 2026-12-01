@@ -1,6 +1,8 @@
+// 调用 examples/rust_demo 的 post_add。
+// 前置：把 rust_demo 产物放到运行目录的 libary/（Windows 为 rust_demo.dll）。
 export const local_add = async (name_prompt: string): Promise<any> => {
   try {
-    const response = await fetch("http://127.0.0.1:44944/librust_demo", {
+    const response = await fetch("http://127.0.0.1:44944/rust_demo", {
       method: "POST",
       headers: {
         "Content-Type": "application/libary",  // Corrected the content-type

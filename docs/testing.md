@@ -17,7 +17,7 @@ C 测试与接口测试需要先把插件放入约定目录：
 # libary 插件
 cargo build --release --manifest-path examples/libary_demo/Cargo.toml
 cp examples/libary_demo/target/release/libary_demo.dll .dytes/libary/          # Windows
-cp examples/libary_demo/target/release/libibary_demo.so .dytes/libary/libary_demo.so  # Linux
+cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.so  # Linux
 
 # SSE 插件
 cargo build --release --manifest-path examples/sse_demo/Cargo.toml
@@ -26,6 +26,8 @@ cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.so   #
 ```
 
 插件缺失时，相关 `add_test` 不会注册（CMake 里用 `if(EXISTS ...)` 判断）。
+
+示例的 ABI 归属、导出符号与借用说明见 [examples/README.md](../examples/README.md)。
 
 ## 3. C 测试
 
@@ -56,16 +58,10 @@ ctest --test-dir build -R "^libary" --output-on-failure
 | `uri_utils` | `tests/test_uri_utils.c` | URI 扩展名、路径遍历检查 |
 | `ws_call` / `ws_call_parse` / `ws_call_errors` / `ws_call_response` | `tests/test_ws_call*.c` | `call` 解析、错误码、响应 JSON |
 | `ws_message_limit` | `tests/test_ws_message_limit.c` | WebSocket 消息大小限制 |
-| `ws_parse_legacy` | `tests/test_ws_parse_legacy.c` | 旧命令 JSON 解析 |
+| `ws_parse_legacy` | `tests/test_ws_parse_legacy.c` | 兼容命令 JSON 解析 |
 | `ws_worker` | `tests/test_ws_worker.c` | worker 队列、并发、超时、统计 |
 | `event_push_dynamic` | `tests/test_event_push_dynamic.c` | 事件格式化 |
 | `realtime_ownership` | `tests/test_realtime_ownership.c` | 任务按连接清理 |
-
-### 3.2 已移除的旧测试
-
-旧 realtime API 测试（`test_basic.c`、`test_data.c`、`test_multiple.c`、
-`test_pause_resume.c`、`test_performance.c`、`test_realtime.c`）以及不再匹配
-当前 ABI/插件的 `test_calldyn.c`、`test_dyn_socket.c`、`test_nng_ipc.c` 已删除。
 
 ## 4. TS 接口测试
 
@@ -110,10 +106,7 @@ deno run --allow-net ts/demo_socket.ts
 | `tests/test_nng_stress.c` | PAIR1 可靠吞吐 + PUB/SUB 尽力而为 |
 | `tests/test_libary_stress.c` | FFI 串行/并发（已记录结果） |
 
-结果文件：`docs/results/stress.jsonl`（可用 `STRESS_REPORT_DIR` 覆盖）。
-
-已归档结果：[results/stress.jsonl](./results/stress.jsonl)；
-初步分析见 [results/README.md](./results/README.md)。
+结果文件：`build/results/stress.jsonl`（可用 `STRESS_REPORT_DIR` 覆盖），不写入源码树。
 
 每行字段：
 
@@ -137,10 +130,10 @@ deno run --allow-net ts/demo_socket.ts
 查看：
 
 ```bash
-tail -n 20 docs/results/stress.jsonl
+tail -n 20 build/results/stress.jsonl
 ```
 
-所有压力测试目标都在 `main`；测试结果统一写入 `docs/results/stress.jsonl`。
+测试结果统一写入 `build/results/stress.jsonl`。
 
 ## 6. CI
 
@@ -159,4 +152,4 @@ ctest --test-dir build --output-on-failure
 - 测试前确认插件存在于 `.dytes/libary/` 或 `./core/`。
 - SSE/WS 测试使用真实端口，建议用非默认端口避免冲突。
 - 压力测试注意 CI 时间，单个测试建议 < 120 秒。
-- 压力测试会追加写入 `docs/results/stress.jsonl`；其他测试产物写到临时目录。
+- 压力测试会追加写入 `build/results/stress.jsonl`；其他测试产物写到临时目录。

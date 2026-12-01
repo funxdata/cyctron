@@ -39,9 +39,11 @@ failed to listen on http://127.0.0.1:44944
 
 1. 文件是否存在：`./libary/<uri>.<dll|so|dylib>`（兼容 `lib<uri>.<ext>`）。
 2. 扩展名是否与平台一致（Windows `.dll`）。
-3. 符号是否存在：`<小写 method>_<FFI-Symbol>_v2`。
-   - `POST /libary_demo` + `FFI-Symbol: add` → `post_add_v2`
-   - 不带头 → `post_test_v2`
+3. 符号是否存在：`<小写 method>_<FFI-Symbol>`。
+   - `POST /libary_demo` + `FFI-Symbol: add` → `post_add`
+   - 不带头 → `post_test`
+   - 用 `nm -D --defined-only <lib>`（Linux/macOS）或
+     `dumpbin /exports <dll>`（Windows）确认导出名。
 4. 插件返回值是否为 0。
 5. 插件是否写入了以 `\0` 结尾的 JSON。
 
@@ -85,7 +87,7 @@ failed to listen on http://127.0.0.1:44944
 
 ### 连接建立但收不到事件
 
-- 检查插件 `sse_next_v2` 是否返回 `id` 大于 `after_id`。
+- 检查插件 `sse_next` 是否返回 `id` 大于 `after_id`。
 - 查看日志中的 `[SSE] sse_next failed`。
 - 用 `curl -N` 直接观察原始流。
 - 代理可能缓冲：已发送 `X-Accel-Buffering: no`，仍需在网关关闭缓冲。
@@ -93,7 +95,7 @@ failed to listen on http://127.0.0.1:44944
 ### 事件被截断
 
 - 单事件 `data` 上限约 4 KB（C 端缓冲）。
-- 插件输出缓冲初始 1 MB，ABI v2 下可按需扩容至 16 MB。
+- 插件输出缓冲区固定 64 KiB；超过时插件应返回 `-2` 并由调用方分页。
 
 ### `Last-Event-ID` 不生效
 
@@ -106,7 +108,8 @@ failed to listen on http://127.0.0.1:44944
 ### 连接后没有任务事件
 
 - 先发送 `{"cmd":"bind","uuid":"task-001","lib":"soket_demo"}`。
-- 确认 `./core/` 下存在对应插件（`call_local_dyn_socklibffi` 从 `./core/` 加载）。
+- 确认 `./libary/` 或回退目录 `./core/` 下存在对应插件（`call_local_dyn_socklibffi`
+  先查 libary，找不到再查 core）。
 - 查看 `[Scheduler]` 日志。
 
 ### 多个客户端互相干扰
@@ -130,7 +133,7 @@ failed to listen on http://127.0.0.1:44944
 ### PUB/SUB 丢消息
 
 PUB/SUB 是尽力而为语义；突发流量或订阅未建立时会丢。
-压测基线见 `docs/results/stress.jsonl`。
+需要基线时重新运行 `ctest --test-dir build -R "^nng_stress$"`，结果写入 `build/results/`。
 
 ### 订阅端收不到
 
@@ -142,10 +145,10 @@ PUB/SUB 是尽力而为语义；突发流量或订阅未建立时会丢。
 ### `libffi.a not found`
 
 - Windows 需要 `crates/libffi-packages/libffi.a`。
-- 若文件缺失，从 `main` 分支恢复：
+- 若文件缺失，重新检出该目录：
 
 ```bash
-git checkout main -- crates/libffi-packages
+git restore crates/libffi-packages
 ```
 
 ### `fatal error: nng/nng.h: No such file`

@@ -3,7 +3,7 @@
 #     插件缺失时只构建、不注册 CTest
 #   - test_sse：依赖 .dytes/libary/sse_demo，插件缺失时只构建、不注册 CTest
 #   - test_nng_stress：NNG IPC PUB/SUB 吞吐压力测试，结果写入
-#     docs/results/stress.jsonl（可设置 STRESS_REPORT_DIR 覆盖）
+#     build/results/stress.jsonl（可设置 STRESS_REPORT_DIR 覆盖）
 #   - 其余为纯函数/单元测试，全平台构建并注册 CTest
 
 if(WIN32)
@@ -33,7 +33,7 @@ if(EXISTS "${LIBARY_PLUGIN}")
              WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
     set_tests_properties(libary_stress PROPERTIES
         TIMEOUT 120
-        ENVIRONMENT "STRESS_REPORT_DIR=${CMAKE_SOURCE_DIR}/docs/results")
+        ENVIRONMENT "STRESS_REPORT_DIR=${CMAKE_BINARY_DIR}/results")
 endif()
 
 # ---------- SSE：插件存在时注册 ----------
@@ -65,7 +65,7 @@ add_test(NAME nng_stress COMMAND test_nng_stress
          WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 set_tests_properties(nng_stress PROPERTIES
     TIMEOUT 120
-    ENVIRONMENT "STRESS_REPORT_DIR=${CMAKE_SOURCE_DIR}/docs/results")
+    ENVIRONMENT "STRESS_REPORT_DIR=${CMAKE_BINARY_DIR}/results")
 
 if(NOT WIN32)
     add_executable(test_static test_static.c

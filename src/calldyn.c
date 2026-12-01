@@ -22,9 +22,9 @@
 #endif
 
 #ifndef PLUGIN_JSON_BUF_SIZE
-// 插件输出缓冲区：1 MB。插件 C ABI 没有长度参数，缓冲区由宿主分配并保证
-// 至少有 PLUGIN_JSON_BUF_SIZE 字节可写。
-#define PLUGIN_JSON_BUF_SIZE (1024 * 1024)
+// 插件输出缓冲区：64 KiB。插件两参数 ABI 没有长度参数，缓冲区由宿主分配，
+// 插件必须写入以 '\0' 结尾的 JSON 并保证不超过该上限。
+#define PLUGIN_JSON_BUF_SIZE (64 * 1024)
 #endif
 
 typedef int (*plugin_fn_t)(const char* in, char* out);
@@ -117,7 +117,7 @@ int call_local_dyn_libffi(const char *ffi_path, const char *func_name, const cha
         fprintf(stderr, "[ffi] malloc failed\n");
         return -3;
     }
-    // 只初始化首字节：插件未写入时输出为空串，避免每次调用都写满 1 MB。
+    // 只初始化首字节：插件未写入时输出为空串，避免每次调用都写满 64 KiB。
     // 插件必须写入以 '\0' 结尾的 JSON，并自行保证不超过 PLUGIN_JSON_BUF_SIZE。
     buf[0] = '\0';
 
@@ -153,100 +153,6 @@ int call_local_dyn_libffi(const char *ffi_path, const char *func_name, const cha
 
     *json_out = buf;
     return 0;
-}
-
-static ffi_type *ffi_size_type(void) {
-    return sizeof(size_t) == 8 ? &ffi_type_uint64 : &ffi_type_uint32;
-}
-
-int call_local_dyn_libffi_v2(const char *ffi_path, const char *func_name,
-                             const char *json_in, char **json_out,
-                             size_t *json_len)
-{
-    if (!ffi_path || !func_name || !json_out) return -100;
-    *json_out = NULL;
-    if (json_len) *json_len = 0;
-
-    DL_HANDLE handle = dl_get(ffi_path);
-    if (!handle) {
-        fprintf(stderr, "[ffi] load library failed: %s\n", dlerror());
-        return -1;
-    }
-    void *fn_ptr = dlsym(handle, func_name);
-    if (!fn_ptr) {
-        fprintf(stderr, "[ffi] dlsym failed: %s (symbol=%s)\n", dlerror(), func_name);
-        return -2;
-    }
-
-    size_t in_len = json_in ? strlen(json_in) : 0;
-    size_t cap = CYCTRON_FFI_INITIAL_OUTPUT;
-    char *buf = (char *)malloc(cap);
-    if (!buf) {
-        fprintf(stderr, "[ffi] malloc failed\n");
-        return -3;
-    }
-    buf[0] = '\0';
-
-    /* ENOSPC 时按插件返回的所需长度扩容，最多重试一次。 */
-    for (int attempt = 0; attempt < 2; attempt++) {
-        size_t out_len = 0;
-        size_t *out_len_ptr = &out_len;
-        const char *in = json_in;
-        char *out = buf;
-        size_t out_cap = cap;
-
-        ffi_type *args[5] = {
-            &ffi_type_pointer,
-            ffi_size_type(),
-            &ffi_type_pointer,
-            ffi_size_type(),
-            &ffi_type_pointer,
-        };
-        void *values[5] = { &in, &in_len, &out, &out_cap, &out_len_ptr };
-
-        ffi_cif cif;
-        int rc = -999;
-        if (ffi_prep_cif(&cif, FFI_DEFAULT_ABI, 5, &ffi_type_sint, args) != FFI_OK) {
-            free(buf);
-            return -999;
-        }
-        ffi_call(&cif, fn_ptr, &rc, values);
-
-        if (getenv("CYCTRON_FFI_DEBUG")) {
-            fprintf(stderr, "[ffi] %s rc=%d out_len=%zu cap=%zu\n",
-                    func_name, rc, out_len, cap);
-        }
-
-        if (rc == CYCTRON_FFI_ENOSPC) {
-            size_t need = out_len + 1;
-            if (out_len == 0 || need > CYCTRON_FFI_MAX_OUTPUT || need <= cap) {
-                free(buf);
-                return -4;
-            }
-            char *grown = (char *)realloc(buf, need);
-            if (!grown) {
-                free(buf);
-                return -3;
-            }
-            buf = grown;
-            cap = need;
-            continue;
-        }
-        if (rc != 0) {
-            free(buf);
-            return rc;
-        }
-
-        /* ABI 违规兜底：插件未设置长度或写满缓冲区时截断并补 NUL。 */
-        if (out_len >= cap) out_len = cap - 1;
-        buf[out_len] = '\0';
-        *json_out = buf;
-        if (json_len) *json_len = out_len;
-        return 0;
-    }
-
-    free(buf);
-    return -4;
 }
 
 /**

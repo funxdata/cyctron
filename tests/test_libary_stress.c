@@ -19,7 +19,7 @@
 
 static int call_once(const char *symbol, const char *json_in) {
     char *out = NULL;
-    int rc = call_local_dyn_libffi_v2(PLUGIN, symbol, json_in, &out, NULL);
+    int rc = call_local_dyn_libffi(PLUGIN, symbol, json_in, &out);
     free(out);
     return rc;
 }
@@ -43,17 +43,19 @@ static void *worker(void *arg) {
         // 混合读/写负载
         switch (i % 4) {
             case 0:
-                if (call_once("get_test_v2", NULL) != 0) res->failures++;
+                // 64 KiB 输出上限下，列表接口不应返回全量数据；
+                // 用 id 查询避免响应随并发写入持续增长
+                if (call_once("get_test", "{\"id\":1}") != 0) res->failures++;
                 break;
             case 1:
-                if (call_once("get_test_v2", "{\"id\":2}") != 0) res->failures++;
+                if (call_once("get_test", "{\"id\":2}") != 0) res->failures++;
                 break;
             case 2:
                 snprintf(body, sizeof(body), "{\"name\":\"s%d\",\"type\":\"t\"}", i);
-                if (call_once("post_test_v2", body) != 0) res->failures++;
+                if (call_once("post_test", body) != 0) res->failures++;
                 break;
             case 3:
-                if (call_once("patch_test_v2",
+                if (call_once("patch_test",
                         "{\"id\":3,\"patch\":{\"name\":\"p\"}}") != 0) res->failures++;
                 break;
         }
@@ -71,7 +73,7 @@ int main(void) {
         double t0 = now_ms();
         int done = 0;
         for (int i = 0; i < SERIAL_N; i++) {
-            rc = call_once("get_test_v2", NULL);
+            rc = call_once("get_test", NULL);
             done++;
             if (rc != 0) { hard_fail++; break; }
         }
@@ -85,7 +87,7 @@ int main(void) {
             .duration_ms = dt,
             .failures = hard_fail,
             .status = hard_fail ? "FAIL" : "PASS",
-            .notes = "libary_demo get_test_v2, serial"
+            .notes = "libary_demo get_test, serial"
         };
         stress_report_write(&report);
 

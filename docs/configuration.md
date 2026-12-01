@@ -26,7 +26,7 @@ cd .dytes
 | `help` | 显示帮助 |
 
 > `cyctron.pid` 在启动目录生成，已加入 `.gitignore`；`stop`/`status` 需要在同一目录执行。
-> 启动时会检测 `cyctron.pid` 中的进程；已有实例存活则拒绝启动，陈旧 pid 与
+> 启动时会检测 `cyctron.pid` 中的进程；已有实例存活则拒绝启动，失效 pid 与
 > `/tmp/cyctron.sock` 会被清理。
 > `SIGINT`/`SIGTERM` 会触发主循环退出，并按逆序清理 worker、realtime、NNG 与 mongoose。
 
@@ -53,8 +53,8 @@ cd .dytes
 | `.dytes/` | 本地测试环境（构建产物、`libary`、`web` 夹具、dytes test 目录） | 否 |
 | `web/` | 可选静态资源目录 | 否（`.gitignore`） |
 | `libary/` | 运行时能力库动态库 | 否 |
-| `core/` | soket 插件（`soket_demo`） | 否 |
-| `docs/results/` | 压力测试结果归档 | 是 |
+| `core/` | soket 插件的兼容目录（优先 `libary/`，找不到时回退） | 否 |
+| `docs/` | 系统文档 |
 | `build*/` | 构建目录 | 否 |
 
 静态文件规则：
@@ -122,7 +122,7 @@ Access-Control-Allow-Origin: *
 ```json
 {
   "name": "cyctron",
-  "version": "1.0.19",
+  "version": "1.0.21",
   "description": "local http server",
   "type": "core",
   "platform-exports": {

@@ -16,15 +16,16 @@ Last-Event-ID: <可选>
 | `interval_ms` | 200 | 拉取间隔，限制 50–5000 ms |
 | `Last-Event-ID` | 0 | 断线重连时从该 id 之后继续 |
 | `lib` | `sse_demo` | 要调用的插件名（从 `./libary/<lib>.<ext>` 加载） |
-| `symbol` | `sse_next_v2` | 插件导出符号 |
+| `symbol` | `sse_next` | 插件导出符号；默认组合调用 `sse_next` |
 | `args` | 空 | 传给符号的 JSON（URL 编码） |
 | `once` | 0 | `1` 表示只调用一次；弹窗类接口必须设置，避免反复弹窗 |
 
 ### 1.1 通用插件调用
 
-除默认的 `sse_demo` / `sse_next_v2` 外，可以指定任意插件和符号：
+除默认的 `sse_demo` / `sse_next` 外，可以指定任意插件和符号：
 
-> 通用模式把 `symbol` 原样传给插件，当前仍使用旧 2 参数 ABI；默认 `sse_demo` 使用 ABI v2。
+> 默认组合调用 `sse_next`；其它组合把 `symbol` 原样传给插件。
+> 两种模式都使用两参数 ABI，输出缓冲固定 64 KiB。
 
 ```
 GET /sse?lib=sys_info&symbol=post_cur_dir&interval_ms=1000
@@ -86,11 +87,12 @@ es.onmessage = (e) => { /* ... */ };
 | 符号 | 入参 | 输出 |
 | --- | --- | --- |
 | `process_init` | `{"config":{"interval_ms":200,"event":"tick"}}` | `{"ok":true,"interval_ms":200,"event":"tick"}` |
-| `sse_next_v2` | `{"after_id":N}` | `{"id":N+1,"event":"tick","data":{...}}` |
+| `sse_next` | `{"after_id":N}` | `{"id":N+1,"event":"tick","data":{...}}` |
 | `sse_status` | `{}` | `{"ok":true,"seq":N,...}` |
 | `sse_reset` | `{}` | `{"ok":true,"seq":0}` |
 
-C 端默认调用 `sse_next_v2`（ABI v2），并从输出中取 `id`、`event`、`data`。
+C 端默认调用 `sse_next`，并从输出中取 `id`、`event`、`data`。
+所有导出符号都使用两参数 ABI（`(const char *in, char *out)`）。
 
 输出约束：
 

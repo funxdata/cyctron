@@ -79,7 +79,7 @@ POSIX 平台上 socket 创建后会 `chmod 0600`，仅当前用户可连接；�
 ipc:///tmp/cyctron_<uuid>.sock
 ```
 
-然后把地址通过 `process_init` 传给插件：
+然后把地址通过 `process_init`（两参数 ABI）传给插件：
 
 ```json
 {"config":{"uuid":"task-001","nng_url":"ipc:///tmp/cyctron_task-001.sock"}}
@@ -127,7 +127,7 @@ event_push_json_string("msg", "hello");
 
 - `rt_create_task` 忽略调用方传入的 `socket_path`，自行生成
   `/tmp/cyctron_<uuid>.sock`；与 `handler_ws.c` 传入的路径不一致。
-- `rt_run` 保留空实现；心跳/超时未启用，`heartbeat_timeout`、`max_restarts` 已移除。
+- `rt_run` 保留空实现；心跳/超时未启用，不读取 `heartbeat_timeout` / `max_restarts` 配置。
 - 任务表访问均加锁；所有链表遍历在 `g_scheduler.mutex` 内完成，
   事件发送（`event_push`）移到锁外，锁层级固定为 scheduler → ws。
 - 任务表释放后指针失效，调用方需避免持有过期 `rt_task_t*`。
@@ -157,5 +157,4 @@ event_push_json_string("msg", "hello");
 ## 8. 测试
 
 - `tests/test_nng_stress.c`：PAIR1 可靠通道 + PUB/SUB 尽力而为吞吐测试，
-  结果写入 `docs/results/stress.jsonl`。
-- 旧 NNG 演示与 realtime 测试已移除。
+  结果写入构建目录的 `results/stress.jsonl`（可用 `STRESS_REPORT_DIR` 覆盖）。

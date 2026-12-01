@@ -82,7 +82,7 @@ ws://<host>:44944/soket
 ```
 
 - `lib`：库名，仅允许 `[A-Za-z0-9_-]`；从 `libary/<lib>.<ext>` 加载。
-- `symbol`：插件导出符号基名，如 `post_chat`；worker 实际调用 `post_chat_v2`。
+- `symbol`：插件导出符号，如 `post_chat`；worker 原样调用该符号（两参数 ABI）。
 - `args`：必须是完整 JSON 对象或 `null`，原样传给插件；缺省 `{}`。服务端会校验整个 payload 的 JSON 结构。
 - `timeout_ms`：超时提示。仍在队列中时超过该值会直接返回 `-7`；插件开始执行后
   无法安全抢占，但执行完成后若耗时超过 `timeout_ms` 也会标记为 `-7`。
@@ -141,7 +141,7 @@ ws://<host>:44944/soket
 
 - `bind` → `rt_create_task` + `rt_start_task`。
 - 每个任务监听 `ipc:///tmp/cyctron_<uuid>.sock`。
-- 插件通过 `process_init` 收到：
+- 插件通过 `process_init` 收到（两参数 ABI）：
 
 ```json
 {"config":{"uuid":"task-001","nng_url":"ipc:///tmp/cyctron_task-001.sock"}}
@@ -177,9 +177,7 @@ ws.onmessage = (e) => {
 - 最多 32 个 WS 连接；全局事件推送到最近一个 `g_ws_conn`。
 - 连接关闭只清理该连接的任务（`rt_remove_tasks_by_conn`）。
 - `msg` 未定向到具体任务。
-- 事件推送使用动态缓冲，不再受 2048 字节限制。
+- 事件推送使用动态缓冲，无固定 2048 字节上限。
 - `call` 由 worker 线程执行，同一连接的调用串行；长调用不会阻塞主循环。
 - `rt_run` 保留空实现，心跳/超时循环未启用。
 - 断线重连不会自动恢复任务。
-
-优化计划见 `todo/socket.md`。

@@ -87,8 +87,8 @@ ev_handler_libary (handler_libary.c)
   ▼
 call_local_dyn_libffi (calldyn.c)
   ├─ dlopen（句柄缓存）
-  ├─ libffi 调用 int fn(in, in_len, out, out_cap, out_len)
-  └─ 输出缓冲 1MB
+  ├─ libffi 调用 int fn(in, out)
+  └─ 输出缓冲 64 KiB
   ▼
 JSON 响应（200 或 404 Plugin Not Found）
 ```
@@ -104,7 +104,7 @@ ev_handler_sse
   └─ 注册连接（最多 32）
   ▼
 MG_EV_POLL（每 50ms）
-  ├─ 每 interval_ms 调 sse_next_v2 拉取事件
+  ├─ 每 interval_ms 调 sse_next 拉取事件
   ├─ 发送 id/event/data
   └─ 每 15s 发送 ": ping"
 ```
@@ -143,5 +143,3 @@ realtime.c
 - PUB/SUB 为尽力而为语义；高突发流量下可能丢消息。
 - HTTP 插件调用在主线程同步执行，慢插件会阻塞其他请求；WebSocket `call` 由 worker 线程执行。
 - `stop` 通过启动目录的 `cyctron.pid` 终止进程；`reload` 不支持（没有配置文件）。
-
-优化计划见 `todo/socket.md`。

@@ -48,12 +48,7 @@ static int g_running = 0;
 static int g_inited = 0;
 static pthread_t g_threads[WS_WORKER_THREADS];
 static int g_thread_count = 0;
-static int ws_exec_v2(const char *lib_path, const char *symbol,
-                      const char *args, char **out) {
-    return call_local_dyn_libffi_v2(lib_path, symbol, args, out, NULL);
-}
-
-static ws_worker_exec_fn g_exec = ws_exec_v2;
+static ws_worker_exec_fn g_exec = call_local_dyn_libffi;
 #define WS_CONN_LOCKS 16
 static ws_worker_stats_t g_stats;
 static int g_conn_pending[WS_CONN_LOCKS];
@@ -164,14 +159,12 @@ static void *worker_loop(void *arg) {
             rc = -7;
         } else {
             char path[512];
-            char symbol_v2[WS_CALL_MAX_NAME + 4];
-            snprintf(symbol_v2, sizeof(symbol_v2), "%s_v2", job->symbol);
             /* 未找到时 plugin_resolve_path 仍写入 ./libary/<lib><ext> 候选路径，
              * 交给执行器 dlopen，保持“库不存在 → rc=-1”的旧语义。 */
             plugin_resolve_path(job->lib, path, sizeof(path));
             pthread_mutex_t *lock = &g_conn_locks[(int)(job->conn_id % WS_CONN_LOCKS)];
             pthread_mutex_lock(lock);
-            rc = g_exec ? g_exec(path, symbol_v2, job->args, &out) : -1;
+            rc = g_exec ? g_exec(path, job->symbol, job->args, &out) : -1;
             pthread_mutex_unlock(lock);
         }
 

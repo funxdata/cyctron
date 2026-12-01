@@ -36,13 +36,6 @@ static char *call(const char *symbol, const char *json_in, int *rc) {
     return out;
 }
 
-static char *call_v2(const char *symbol, const char *json_in, int *rc) {
-    char *out = NULL;
-    size_t len = 0;
-    *rc = call_local_dyn_libffi_v2(SSE_PLUGIN, symbol, json_in, &out, &len);
-    return out;
-}
-
 static int contains(const char *s, const char *needle) {
     return s && strstr(s, needle) != NULL;
 }
@@ -85,19 +78,19 @@ static void test_plugin(void) {
           "process_init returns config", out);
     free(out);
 
-    out = call_v2("sse_next_v2", "{\"after_id\":0}", &rc);
+    out = call("sse_next", "{\"after_id\":0}", &rc);
     long id1 = extract_id(out);
     check(rc == 0 && id1 == 1 && contains(out, "\"event\":\"tick\"") &&
           contains(out, "\"data\""),
           "first sse_next id=1", out);
     free(out);
 
-    out = call_v2("sse_next_v2", "{\"after_id\":0}", &rc);
+    out = call("sse_next", "{\"after_id\":0}", &rc);
     long id2 = extract_id(out);
     check(rc == 0 && id2 == id1 + 1, "second sse_next increments id", out);
     free(out);
 
-    out = call_v2("sse_next_v2", "{\"after_id\":100}", &rc);
+    out = call("sse_next", "{\"after_id\":100}", &rc);
     long id3 = extract_id(out);
     check(rc == 0 && id3 > 100, "after_id is honored", out);
     free(out);

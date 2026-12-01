@@ -2,8 +2,9 @@
 
 ## 线上 GitHub issues
 
-镜像自 <https://github.com/funxdata/cyctron/issues>（同步于 2026-11-25，全量 6 条；
-Pull Request 不在镜像范围）。状态以线上为准，镜像文件只读参考。
+镜像自 <https://github.com/funxdata/cyctron/issues>（同步于 2026-12-02，全量 6 条；
+正文、状态与 2026-11-25 快照一致，无新增或关闭；Pull Request 不在镜像范围）。
+状态以线上为准，镜像文件只读参考。
 
 | 编号 | 标题 | 状态 | 本地镜像 |
 | --- | --- | --- | --- |
@@ -20,7 +21,7 @@ Pull Request 不在镜像范围）。状态以线上为准，镜像文件只读�
 | --- | --- | --- |
 | #7 | fixed（待发布） | 默认仅监听 `127.0.0.1` + `[::1]`；统一 Host/Origin 校验；可选 `-token`；`/tmp/cyctron.sock` chmod `0600` |
 | #8 | fixed（待发布） | 父进程监视（Linux `PR_SET_PDEATHSIG` + 跨平台轮询）；启动实例检测；stale pid/socket 清理；新增 `status`，`stop` 等待退出 |
-| #6 | 已移交 `dytescn/material_lib` | 根因在 material_lib：内部调用 chatllm 的 `post_material_search` 不存在，且本库仍是旧 ABI（无 `_v2`）；由 material_lib 仓库修复 |
+| #6 | 已移交 `dytescn/material_lib` | 根因在 material_lib：内部调用 chatllm 的 `post_material_search` 不存在，且本库仍为两参数 ABI；由 material_lib 仓库修复 |
 | #9 | 已移交 `funxdata/database` | cyctron 不打开 SQLite；根因是 database 库无条件设置 `journal_mode=WAL` + `synchronous=NORMAL`，需按文件系统切换 |
 
 ## 本地静态扫描（2026-11-18）
@@ -48,11 +49,11 @@ Pull Request 不在镜像范围）。状态以线上为准，镜像文件只读�
 | 事项 | 结果 |
 | --- | --- |
 | 删除 `.vscode/` | 已 `git rm`（编辑器本地配置不入库） |
-| 增加 skills 目录 | 新增 `.reasonix/skills/cyctron-dev/SKILL.md`，供 Reasonix 项目技能发现 |
+| 移除 `.reasonix` | 删除 `.reasonix/`（含此前新增的 skills 目录与本地任务数据），并在 `.gitignore` 忽略；Reasonix 本地数据与技能文件不入库 |
 | build 相关内容 | `.gitignore` 合并为单条 `build*/`；`build/`、`build-*/` 全部忽略，任何构建产物都不提交 |
 | 移除 `/api/*` | 按 cyctron 定位（HTTP 同步调用、SSE 等待、WebSocket 双向）删除遗留 API 路由，删除 issue 001；健康检查改用 `/` |
-| 处理 002 | 插件失败路径补 `free`；`calldyn` 失败时释放缓冲区并置空；缓冲区提升到 1 MB 且去掉整块 `memset`，删除 issue 002 |
-| 处理 003（ABI v2） | 插件入口改为 `int fn(in, in_len, out, out_cap, out_len)`；符号带 `_v2`；输出不足返回 `-1001`，宿主扩容至 16 MB 重试；libary/SSE 默认/WS `call` 已切换，删除 issue 003 |
+| 处理 002 | 插件失败路径补 `free`；`calldyn` 失败时释放缓冲区并置空；缓冲区曾提升到 1 MB（后随 003 回退为 64 KiB）并去掉整块 `memset`，删除 issue 002 |
+| 处理 003（ABI v2，已回退） | 2026-12-02 回退为两参数 ABI：HTTP 走 `<method>_<symbol>`，SSE 默认 `sse_next`；宿主缓冲固定 64 KiB，超限返回 `-2`。HTTP 响应保持小体积 |
 | 处理 004 | dlopen 缓存全平台使用同一把 `pthread_mutex`；缓存路径改为动态分配，不再截断；缓存满时 `log_warn`，删除 issue 004 |
 | 处理 006 | `conn_id` 全链路改为 `uint64_t`；`uint64_t` 的日志/格式化统一用 `%llu` + cast；`event_pusher_get_push_count` 加锁读取，删除 issue 006 |
 | 处理 007 | 升级前切换 `c->fn`，由 `MG_EV_WS_OPEN` 统一注册/欢迎；删除 `ws_on_upgrade`；升级失败检查 `c->is_websocket` 并回 426，删除 issue 007 |

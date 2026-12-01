@@ -11,7 +11,7 @@ permissions:
 
 env:
   # 与本地 dytes CLI 对齐；升级时同步修改
-  DYTES_VERSION: v0.2.3
+  DYTES_VERSION: v0.2.29
 
 jobs:
   prepare:
@@ -130,7 +130,7 @@ jobs:
           case "${{ matrix.platform }}" in
             windows) asset="dytes-windows.exe"; bin="dytes.exe" ;;
             linux)   asset="dytes-linux.bin";   bin="dytes" ;;
-            macos)   asset="dytes-macos.app";   bin="dytes" ;;
+            macos)   asset="dytes-macos.bin";   bin="dytes" ;;
             *) echo "::error::未知平台 ${{ matrix.platform }}"; exit 1 ;;
           esac
           url="https://github.com/dytescn/dytes/releases/download/${DYTES_VERSION}/${asset}"

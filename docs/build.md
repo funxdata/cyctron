@@ -73,6 +73,8 @@ CMake 会自动把该目录加入 include 并链接 `libffi.a`。
 
 ## 4. 构建插件
 
+四个示例分属不同 ABI，借用前先看 [examples/README.md](../examples/README.md) 的对照表。
+
 ### libary_demo
 
 ```bash
@@ -80,7 +82,7 @@ cargo build --release --manifest-path examples/libary_demo/Cargo.toml
 # Windows
 cp examples/libary_demo/target/release/libary_demo.dll .dytes/libary/
 # Linux
-cp examples/libary_demo/target/release/libibary_demo.so .dytes/libary/libary_demo.so
+cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.so
 ```
 
 ### sse_demo
@@ -100,7 +102,9 @@ cargo build --release --manifest-path examples/soket_demo/Cargo.toml
 cargo build --release --manifest-path examples/rust_demo/Cargo.toml
 ```
 
-soket 插件的产物通常放到 `./core/soket_demo.<ext>`（由 `calldyn.c` 的 `call_local_dyn_socklibffi` 查找）。
+soket 插件默认放到 `./libary/soket_demo.<ext>`；兼容目录 `./core/soket_demo.<ext>`
+作为回退（`call_local_dyn_socklibffi` 先走 `plugin_resolve_path`，找不到再查 `./core/`）。
+`rust_demo` 使用两参数 ABI，产物可直接放到 `libary/` 后经 HTTP 调用。
 
 ## 5. 测试构建
 

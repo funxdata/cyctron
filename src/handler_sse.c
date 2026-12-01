@@ -1,10 +1,10 @@
 // src/handler_sse.c - Server-Sent Events 端点
 //
 // 支持两种事件源：
-//   1. 默认：./libary/sse_demo.<ext> 的 sse_next_v2（ABI v2），输出 {"id","event","data"}
+//   1. 默认：./libary/sse_demo.<ext> 的 sse_next，输出 {"id","event","data"}
 //   2. 通用：GET /sse?lib=<name>&symbol=<fn>&args=<json>
-//      周期调用插件 <fn>（从 ./libary/ 加载），
-//      把返回 JSON 原样作为 data；通用模式目前仍使用旧 2 参数 ABI。
+//      周期调用插件 <fn>（从 ./libary/ 加载），把返回 JSON 原样作为 data。
+//   两种模式都使用两参数 ABI。
 //
 // 所有发送都在 mongoose 主循环线程内完成（MG_EV_POLL）。
 #include <stdio.h>
@@ -169,7 +169,7 @@ static int sse_send_event(sse_client_t *cl) {
     snprintf(json_in, sizeof(json_in), "{\"after_id\":%ld}", cl->last_id);
 
     char *json_out = NULL;
-    int rc = call_local_dyn_libffi_v2(plugin, "sse_next_v2", json_in, &json_out, NULL);
+    int rc = call_local_dyn_libffi(plugin, "sse_next", json_in, &json_out);
     if (rc != 0 || !json_out) {
         free(json_out);
         log_warn("[SSE] sse_next failed (rc=%d, plugin=%s)", rc, plugin);

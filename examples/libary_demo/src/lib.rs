@@ -1,25 +1,24 @@
-// libary_demo - cyctron libary 目录动态库示例（插件 ABI v2）
+// libary_demo - cyctron libary 目录动态库示例（两参数插件 ABI）
 //
 // C ABI:
-//   int fn(const char *json_in, size_t json_in_len,
-//          char *json_out, size_t json_out_cap, size_t *json_out_len)
+//   int fn(const char *json_in, char *json_out)
 //
-// HTTP 方法小写后与 _test_v2 拼接：
-//   GET → get_test_v2、POST → post_test_v2、PATCH → patch_test_v2、
-//   UPDATE → update_test_v2、PUT → put_test_v2、DELETE → delete_test_v2。
+// HTTP 方法小写后与 _test 拼接：
+//   GET → get_test、POST → post_test、PATCH → patch_test、
+//   UPDATE → update_test、PUT → put_test、DELETE → delete_test。
 //
-// 成功返回 0，*json_out_len 为写入的 JSON 字节数（不含结尾 NUL）；
-// 输出不足返回 -1001（ENOSPC），*json_out_len 为所需字节数。
+// 宿主分配固定 64 KiB 输出缓冲区；插件写入以 '\0' 结尾的 JSON。
+// 成功返回 0；json_out 为空返回 -1；输出超过缓冲区返回 -2（不截断）。
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::ffi::c_char;
+use std::ffi::{c_char, CStr};
 use std::os::raw::c_int;
 use std::ptr;
 use std::sync::OnceLock;
 use std::sync::RwLock;
 
-const ENOSPC: c_int = -1001;
+const OUT_BUF_SIZE: usize = 65536;
 
 // 全局资源存储：id -> item 索引（避免大表线性扫描），
 // 进程内常驻（依赖 C 端 dlopen 句柄缓存）
@@ -39,53 +38,41 @@ fn items() -> &'static RwLock<ItemMap> {
 static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(4);
 
 // 解析输入：NULL/空串/非法 JSON 一律视为 Value::Null（无参数）。
-// 使用宿主传入的长度，不依赖输入以 NUL 结尾。
-fn parse_in(json_in: *const c_char, json_in_len: usize) -> Value {
-    if json_in.is_null() || json_in_len == 0 {
+fn parse_in(json_in: *const c_char) -> Value {
+    if json_in.is_null() {
         return Value::Null;
     }
-    let bytes = unsafe { std::slice::from_raw_parts(json_in as *const u8, json_in_len) };
-    let s = std::str::from_utf8(bytes).unwrap_or("").trim();
+    let s = unsafe { CStr::from_ptr(json_in) }.to_string_lossy();
+    let s = s.trim();
     if s.is_empty() {
         return Value::Null;
     }
     serde_json::from_str(s).unwrap_or(Value::Null)
 }
 
-fn write_out(json_out: *mut c_char, cap: usize, out_len: *mut usize, v: &Value) -> c_int {
-    write_out_str(json_out, cap, out_len, &v.to_string())
+fn write_out(json_out: *mut c_char, v: &Value) -> c_int {
+    write_out_str(json_out, &v.to_string())
 }
 
-fn write_out_str(json_out: *mut c_char, cap: usize, out_len: *mut usize, s: &str) -> c_int {
-    if out_len.is_null() {
-        return -1;
-    }
-    unsafe {
-        *out_len = s.len();
-    }
+fn write_out_str(json_out: *mut c_char, s: &str) -> c_int {
     if json_out.is_null() {
         return -1;
     }
-    if s.len() + 1 > cap {
-        return ENOSPC;
+    let bytes = s.as_bytes();
+    if bytes.len() >= OUT_BUF_SIZE {
+        return -2;
     }
     unsafe {
-        ptr::copy_nonoverlapping(s.as_ptr(), json_out as *mut u8, s.len());
-        *json_out.add(s.len()) = 0;
+        ptr::copy_nonoverlapping(bytes.as_ptr(), json_out as *mut u8, bytes.len());
+        *json_out.add(bytes.len()) = 0;
     }
     0
 }
 
 // ---------------- GET：无参数 → 全部资源；带 id → 单个资源 ----------------
 #[no_mangle]
-pub extern "C" fn get_test_v2(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-) -> c_int {
-    let input = parse_in(json_in, json_in_len);
+pub extern "C" fn get_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    let input = parse_in(json_in);
     let guard = items().read().unwrap();
 
     if input.is_null() {
@@ -101,7 +88,7 @@ pub extern "C" fn get_test_v2(
             s.push_str(&it.to_string());
         }
         s.push_str(&format!("],\"count\":{}}}}}", guard.len()));
-        return write_out_str(json_out, json_out_cap, json_out_len, &s);
+        return write_out_str(json_out, &s);
     }
 
     let params = input.as_object().cloned().unwrap_or_default();
@@ -114,7 +101,7 @@ pub extern "C" fn get_test_v2(
                     "params": {"id": id},
                     "data": item,
                 });
-                write_out(json_out, json_out_cap, json_out_len, &resp)
+                write_out(json_out, &resp)
             }
             None => {
                 let resp = json!({
@@ -123,7 +110,7 @@ pub extern "C" fn get_test_v2(
                     "error": "not_found",
                     "params": {"id": id},
                 });
-                write_out(json_out, json_out_cap, json_out_len, &resp)
+                write_out(json_out, &resp)
             }
         };
     }
@@ -136,23 +123,17 @@ pub extern "C" fn get_test_v2(
         "data": {"count": guard.len()},
     });
     drop(guard);
-    write_out(json_out, json_out_cap, json_out_len, &resp)
+    write_out(json_out, &resp)
 }
 
 // ---------------- POST：空 body → empty_body；带 body → 创建资源 ----------------
 #[no_mangle]
-pub extern "C" fn post_test_v2(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-) -> c_int {
-    let input = parse_in(json_in, json_in_len);
+pub extern "C" fn post_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    let input = parse_in(json_in);
 
     if !input.is_object() || input.as_object().map_or(true, |o| o.is_empty()) {
         let resp = json!({"ok": false, "method": "POST", "error": "empty_body"});
-        return write_out(json_out, json_out_cap, json_out_len, &resp);
+        return write_out(json_out, &resp);
     }
 
     let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -165,24 +146,16 @@ pub extern "C" fn post_test_v2(
         "id": id,
         "created": Value::Object(created),
     });
-    write_out(json_out, json_out_cap, json_out_len, &resp)
+    write_out(json_out, &resp)
 }
 
 // ---------------- PATCH：{"id":N,"patch":{...}} → 部分更新 ----------------
 #[no_mangle]
-pub extern "C" fn patch_test_v2(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-) -> c_int {
-    let input = parse_in(json_in, json_in_len);
+pub extern "C" fn patch_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    let input = parse_in(json_in);
     let missing = |err: &str| {
         write_out(
             json_out,
-            json_out_cap,
-            json_out_len,
             &json!({"ok": false, "method": "PATCH", "error": err}),
         )
     };
@@ -212,47 +185,26 @@ pub extern "C" fn patch_test_v2(
         "method": "PATCH",
         "patched": patched,
     });
-    write_out(json_out, json_out_cap, json_out_len, &resp)
+    write_out(json_out, &resp)
 }
 
 // ---------------- UPDATE：{"id":N,...} → 除 id 外整体替换 ----------------
 #[no_mangle]
-pub extern "C" fn update_test_v2(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-) -> c_int {
-    update_impl(json_in, json_in_len, json_out, json_out_cap, json_out_len, "UPDATE")
+pub extern "C" fn update_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    update_impl(json_in, json_out, "UPDATE")
 }
 
 // ---------------- PUT：与 UPDATE 同语义 ----------------
 #[no_mangle]
-pub extern "C" fn put_test_v2(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-) -> c_int {
-    update_impl(json_in, json_in_len, json_out, json_out_cap, json_out_len, "PUT")
+pub extern "C" fn put_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    update_impl(json_in, json_out, "PUT")
 }
 
-fn update_impl(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-    method: &str,
-) -> c_int {
-    let input = parse_in(json_in, json_in_len);
+fn update_impl(json_in: *const c_char, json_out: *mut c_char, method: &str) -> c_int {
+    let input = parse_in(json_in);
     let missing = |err: &str| {
         write_out(
             json_out,
-            json_out_cap,
-            json_out_len,
             &json!({"ok": false, "method": method, "error": err}),
         )
     };
@@ -279,24 +231,16 @@ fn update_impl(
         "method": method,
         "updated": updated,
     });
-    write_out(json_out, json_out_cap, json_out_len, &resp)
+    write_out(json_out, &resp)
 }
 
 // ---------------- DELETE：{"id":N} → 删除 ----------------
 #[no_mangle]
-pub extern "C" fn delete_test_v2(
-    json_in: *const c_char,
-    json_in_len: usize,
-    json_out: *mut c_char,
-    json_out_cap: usize,
-    json_out_len: *mut usize,
-) -> c_int {
-    let input = parse_in(json_in, json_in_len);
+pub extern "C" fn delete_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    let input = parse_in(json_in);
     let missing = |err: &str| {
         write_out(
             json_out,
-            json_out_cap,
-            json_out_len,
             &json!({"ok": false, "method": "DELETE", "error": err}),
         )
     };
@@ -316,5 +260,5 @@ pub extern "C" fn delete_test_v2(
         "method": "DELETE",
         "deleted": {"id": id},
     });
-    write_out(json_out, json_out_cap, json_out_len, &resp)
+    write_out(json_out, &resp)
 }
