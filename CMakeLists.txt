@@ -113,6 +113,9 @@ if(WIN32)
         message(FATAL_ERROR "libffi.a not found in ${LIBFFI_DIR}")
     endif()
 else()
+    # libev 独立模式：直接编译 ev.c，不依赖 configure 生成的 config.h。
+    add_compile_definitions(EV_STANDALONE=1)
+
     # Linux/macOS 使用系统 libffi
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(FFI REQUIRED libffi)
