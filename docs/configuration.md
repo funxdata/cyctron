@@ -122,7 +122,7 @@ Access-Control-Allow-Origin: *
 ```json
 {
   "name": "cyctron",
-  "version": "1.0.21",
+  "version": "1.0.22",
   "description": "local http server",
   "type": "core",
   "platform-exports": {
