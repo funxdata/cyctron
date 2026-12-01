@@ -22,9 +22,9 @@
 #endif
 
 #ifndef PLUGIN_JSON_BUF_SIZE
-// 插件输出缓冲区：64 KiB。插件两参数 ABI 没有长度参数，缓冲区由宿主分配，
+// 插件输出缓冲区：1 MB。插件两参数 ABI 没有长度参数，缓冲区由宿主分配，
 // 插件必须写入以 '\0' 结尾的 JSON 并保证不超过该上限。
-#define PLUGIN_JSON_BUF_SIZE (64 * 1024)
+#define PLUGIN_JSON_BUF_SIZE (1024 * 1024)
 #endif
 
 typedef int (*plugin_fn_t)(const char* in, char* out);
@@ -117,7 +117,7 @@ int call_local_dyn_libffi(const char *ffi_path, const char *func_name, const cha
         fprintf(stderr, "[ffi] malloc failed\n");
         return -3;
     }
-    // 只初始化首字节：插件未写入时输出为空串，避免每次调用都写满 64 KiB。
+    // 只初始化首字节：插件未写入时输出为空串，避免每次调用都写满 1 MB。
     // 插件必须写入以 '\0' 结尾的 JSON，并自行保证不超过 PLUGIN_JSON_BUF_SIZE。
     buf[0] = '\0';
 

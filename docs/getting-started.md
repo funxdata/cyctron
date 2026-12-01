@@ -75,7 +75,7 @@ crate-type = ["cdylib"]
 ```rust
 use std::ffi::c_char;
 
-const OUT_BUF_SIZE: usize = 65536;
+const OUT_BUF_SIZE: usize = 1024 * 1024;
 
 #[no_mangle]
 pub extern "C" fn get_test(json_in: *const c_char, json_out: *mut c_char) -> i32 {
@@ -102,7 +102,7 @@ pub extern "C" fn get_test(json_in: *const c_char, json_out: *mut c_char) -> i32
 | --- | --- |
 | 签名 | `int fn(const char *json_in, char *json_out)` |
 | 输入 | NUL 结尾的 UTF-8 JSON；无参数时由宿主传 `NULL` |
-| 输出 | 宿主分配固定 **64 KiB** 缓冲区，插件写入 NUL 结尾 JSON |
+| 输出 | 宿主分配固定 **1 MB** 缓冲区，插件写入 NUL 结尾 JSON |
 | 返回 | `0` 成功；`-1` 空指针；`-2` 超过缓冲区；其它非 0 视为失败 |
 | 业务错误 | 返回 `0`，在 JSON 中用 `code` / `msg` 表达 |
 
@@ -179,7 +179,7 @@ curl -X POST http://127.0.0.1:44944/my_plugin \
 ## 7. 接入检查清单
 
 - [ ] 符号名与 HTTP 方法、`FFI-Symbol` 一致（大小写敏感）；
-- [ ] 输出不超过 64 KiB；列表接口分页，大字段不要进列表；
+- [ ] 输出不超过 1 MB；列表接口分页，大字段不要进列表；
 - [ ] 输出是 UTF-8、NUL 结尾的 JSON；
 - [ ] HTTP 插件调用是同步的，避免长时间阻塞；长任务走 `/sse` 或 `/soket`；
 - [ ] 插件名只含 `[A-Za-z0-9_-]`；

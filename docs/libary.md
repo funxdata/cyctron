@@ -60,7 +60,7 @@ int <method>_<symbol>(const char *json_in, char *json_out);
 ```
 
 - `json_in`：UTF-8 JSON，可能为 `NULL`。
-- `json_out`：宿主提供的输出缓冲区，固定 64 KiB。
+- `json_out`：宿主提供的输出缓冲区，固定 1 MB。
 - 插件写入以 `\0` 结尾的 JSON，并保证不超过缓冲区。
 - 返回值：
   - `0`：成功；
@@ -72,7 +72,7 @@ int <method>_<symbol>(const char *json_in, char *json_out);
 
 - `dlopen` 句柄缓存（最多 32 个），库常驻，库内 `static` 状态在多次调用间保留。
 - 调用是同步的，运行在 mongoose 主线程（WebSocket `call` 走 worker 线程）。
-- 单次响应上限 64 KiB；更大的结果需要插件分页，或改用 SSE / WebSocket。
+- 单次响应上限 1 MB；更大的结果需要插件分页，或改用 SSE / WebSocket。
 - 业务错误使用各能力库自己的 JSON 约定（常见 `{code,msg,data}`），cyctron 只透传输出。
 
 ## 5. 响应与错误
@@ -174,7 +174,7 @@ pub extern "C" fn post_hello(json_in: *const c_char, json_out: *mut c_char) -> i
     if json_out.is_null() {
         return -1;
     }
-    if out.len() >= 65536 {
+    if out.len() >= 1024 * 1024 {
         return -2;
     }
     unsafe {
@@ -189,7 +189,7 @@ pub extern "C" fn post_hello(json_in: *const c_char, json_out: *mut c_char) -> i
 
 - 插件名来自 URI，当前只做路径遍历校验，没有白名单；不要把不可信 URI 直接映射到任意目录。
 - 插件调用会阻塞主线程，避免在插件内做长时间计算或等待。
-- 单次响应上限 64 KiB；更大响应需要插件自行分页。
+- 单次响应上限 1 MB；更大响应需要插件自行分页。
 - Windows 下插件必须与 cyctron 的架构一致（x64），并确保依赖 DLL 可被找到。
 - `FFI-Symbol` 未做字符校验，建议只使用 `[A-Za-z0-9_]`。
 

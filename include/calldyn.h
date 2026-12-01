@@ -14,7 +14,7 @@ extern "C" {
  * 插件导出：
  *   int fn(const char *json_in, char *json_out);
  *
- * - 宿主分配固定 64 KiB 输出缓冲区（PLUGIN_JSON_BUF_SIZE）；
+ * - 宿主分配固定 1 MB 输出缓冲区（PLUGIN_JSON_BUF_SIZE）；
  * - 插件写入以 '\0' 结尾的 UTF-8 JSON，返回 0 表示成功；
  * - 输出不足时插件按各库约定返回 -2，宿主将失败上抛（HTTP 404）；
  * - 宿主返回 0 时 *json_out 由调用者 free；失败时 *json_out 保持 NULL。

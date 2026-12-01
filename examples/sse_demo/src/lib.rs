@@ -15,7 +15,7 @@ use std::os::raw::c_int;
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const OUT_BUF_SIZE: usize = 65536;
+const OUT_BUF_SIZE: usize = 1024 * 1024;
 
 struct State {
     seq: u64,

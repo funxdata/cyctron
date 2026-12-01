@@ -25,7 +25,7 @@ Last-Event-ID: <可选>
 除默认的 `sse_demo` / `sse_next` 外，可以指定任意插件和符号：
 
 > 默认组合调用 `sse_next`；其它组合把 `symbol` 原样传给插件。
-> 两种模式都使用两参数 ABI，输出缓冲固定 64 KiB。
+> 两种模式都使用两参数 ABI，输出缓冲固定 1 MB。
 
 ```
 GET /sse?lib=sys_info&symbol=post_cur_dir&interval_ms=1000

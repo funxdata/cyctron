@@ -7,7 +7,7 @@
 //   GET → get_test、POST → post_test、PATCH → patch_test、
 //   UPDATE → update_test、PUT → put_test、DELETE → delete_test。
 //
-// 宿主分配固定 64 KiB 输出缓冲区；插件写入以 '\0' 结尾的 JSON。
+// 宿主分配固定 1 MB 输出缓冲区；插件写入以 '\0' 结尾的 JSON。
 // 成功返回 0；json_out 为空返回 -1；输出超过缓冲区返回 -2（不截断）。
 
 use serde_json::{json, Value};
@@ -18,7 +18,7 @@ use std::ptr;
 use std::sync::OnceLock;
 use std::sync::RwLock;
 
-const OUT_BUF_SIZE: usize = 65536;
+const OUT_BUF_SIZE: usize = 1024 * 1024;
 
 // 全局资源存储：id -> item 索引（避免大表线性扫描），
 // 进程内常驻（依赖 C 端 dlopen 句柄缓存）

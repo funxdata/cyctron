@@ -88,7 +88,7 @@ ev_handler_libary (handler_libary.c)
 call_local_dyn_libffi (calldyn.c)
   ├─ dlopen（句柄缓存）
   ├─ libffi 调用 int fn(in, out)
-  └─ 输出缓冲 64 KiB
+  └─ 输出缓冲 1 MB
   ▼
 JSON 响应（200 或 404 Plugin Not Found）
 ```

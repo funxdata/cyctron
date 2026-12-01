@@ -43,7 +43,7 @@ static void *worker(void *arg) {
         // 混合读/写负载
         switch (i % 4) {
             case 0:
-                // 64 KiB 输出上限下，列表接口不应返回全量数据；
+                // 输出上限为 1 MB，列表接口仍应分页；
                 // 用 id 查询避免响应随并发写入持续增长
                 if (call_once("get_test", "{\"id\":1}") != 0) res->failures++;
                 break;

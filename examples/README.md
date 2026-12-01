@@ -11,13 +11,13 @@ int fn(const char *json_in, char *json_out);
 | 项 | 约定 |
 | --- | --- |
 | 输入 | NUL 结尾的 UTF-8 JSON；无参数时为 `NULL` |
-| 输出 | 宿主分配固定 **64 KiB** 缓冲区，插件写入以 `\0` 结尾的 JSON |
+| 输出 | 宿主分配固定 **1 MB** 缓冲区，插件写入以 `\0` 结尾的 JSON |
 | 成功 | 返回 `0` |
 | 空指针 | 返回 `-1`（未写入） |
 | 超缓冲 | 返回 `-2`（未写入；HTTP 层统一返回 404） |
 | 业务错误 | 仍返回 `0`，由 JSON 内各库约定的 `code` / `msg` 表示 |
 
-HTTP 响应应保持在 64 KiB 以内。大结果请分页，或改用 `/sse`、`/soket` 长连接；
+HTTP 响应应保持在 1 MB 以内。大结果请分页，或改用 `/sse`、`/soket` 长连接；
 cyctron 不会为单次 HTTP 调用扩容输出缓冲区。
 
 ## 2. 符号解析
@@ -44,7 +44,7 @@ cyctron 不会为单次 HTTP 调用扩容输出缓冲区。
 
 ## 4. 借用示例时的检查清单
 
-1. **确认输出上限**：保持单次响应小于 64 KiB；列表接口分页，大字段不要进列表。
+1. **确认输出上限**：保持单次响应小于 1 MB；列表接口分页，大字段不要进列表。
 2. **只抄对应模板**：
    - HTTP 插件 → `libary_demo`（固定缓冲、`-2` 超限）；
    - SSE 事件源 → `sse_demo`；
@@ -97,7 +97,7 @@ cargo test --manifest-path examples/rust_demo/Cargo.toml
 ### libary_demo
 
 - 输入：UTF-8 JSON；query 优先（`?id=2` → `{"id":2}`），否则取请求体。
-- 输出：紧凑 JSON，NUL 结尾；超过 64 KiB 返回 `-2`。
+- 输出：紧凑 JSON，NUL 结尾；超过 1 MB 返回 `-2`。
 - 状态保存在进程内 `RwLock<HashMap>`，依赖 cyctron 的 `dlopen` 句柄缓存。
 - 对应测试：`tests/test_libary.c`、`tests/test_libary_stress.c`、`ts/libary_request.ts`。
 

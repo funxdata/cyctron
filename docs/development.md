@@ -44,7 +44,7 @@ if (hm->uri.len == 5 && strncmp(hm->uri.buf, "/ping", 5) == 0) {
 ## 3. 新增一个插件
 
 > 插件统一使用两参数 ABI：`int fn(const char *json_in, char *json_out)`。
-> 宿主输出缓冲固定 64 KiB，HTTP 响应应保持小体积；示例与借用说明见
+> 宿主输出缓冲固定 1 MB，HTTP 响应应保持小体积；示例与借用说明见
 > [examples/README.md](../examples/README.md)。
 
 1. 创建 Rust cdylib 工程：
@@ -72,7 +72,7 @@ pub extern "C" fn get_test(json_in: *const c_char, json_out: *mut c_char) -> i32
     if json_out.is_null() {
         return -1;
     }
-    if out.len() >= 65536 {
+    if out.len() >= 1024 * 1024 {
         return -2;
     }
     unsafe {

@@ -13,7 +13,7 @@ pub fn write_json_out(json_out: *mut c_char, value: Value) -> c_int {
             return -1;
         }
 
-        if bytes.len() >= 65536 {
+        if bytes.len() >= 1024 * 1024 {
             return -2;
         }
 
