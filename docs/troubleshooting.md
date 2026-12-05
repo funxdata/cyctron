@@ -37,8 +37,8 @@ failed to listen on http://127.0.0.1:44944
 
 按顺序检查：
 
-1. 文件是否存在：`./libary/<uri>.<dll|so|dylib>`（兼容 `lib<uri>.<ext>`）。
-2. 扩展名是否与平台一致（Windows `.dll`）。
+1. 文件是否存在：`./libary/<uri>.<dll|so|alib|dylib>`（兼容 `lib<uri>.<ext>`）。
+2. 扩展名是否与平台一致（Windows `.dll`，Linux ARM 为 `.alib`）。
 3. 符号是否存在：`<小写 method>_<FFI-Symbol>`。
    - `POST /libary_demo` + `FFI-Symbol: add` → `post_add`
    - 不带头 → `post_test`

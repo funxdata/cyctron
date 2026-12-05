@@ -83,6 +83,8 @@ cargo build --release --manifest-path examples/libary_demo/Cargo.toml
 cp examples/libary_demo/target/release/libary_demo.dll .dytes/libary/
 # Linux
 cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.so
+# Linux ARM（aarch64 / arm）
+cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.alib
 ```
 
 ### sse_demo
@@ -93,6 +95,8 @@ cargo build --release --manifest-path examples/sse_demo/Cargo.toml
 cp examples/sse_demo/target/release/sse_demo.dll .dytes/libary/
 # Linux
 cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.so
+# Linux ARM（aarch64 / arm）
+cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.alib
 ```
 
 ### soket_demo / rust_demo
@@ -120,7 +124,7 @@ ctest --test-dir build --output-on-failure
 
 | 工作流 | 平台 | 说明 |
 | --- | --- | --- |
-| `.github/workflows/dytes-release.yml` | Windows / Linux / macOS | tag 触发；按平台构建后调用 `dytes publish` |
+| `.github/workflows/dytes-release.yml` | Windows / Linux / Linux ARM64 / macOS | tag 触发；按平台构建后调用 `dytes publish` |
 
 发布构建使用 `-DBUILD_TESTS=OFF`，不生成测试目标；测试在本地或独立测试任务中运行。
 CI 读取 `dytes.json` 的 `name`/`version`，由 dytes 上传到：

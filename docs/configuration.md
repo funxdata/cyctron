@@ -70,7 +70,10 @@ cd .dytes
 | `PATH_SEP` | `\` | `/` | `/` |
 | `WEB_ROOT` | `.\web` | `./web` | `./web` |
 | `LIBARY_DIR` | `.\libary` | `./libary` | `./libary` |
-| `FFI_EXT` | `.dll` | `.so` | `.dylib` |
+| `FFI_EXT` | `.dll` | `.so`（ARM 为 `.alib`） | `.dylib` |
+
+Linux ARM（aarch64 / arm）在编译期将 `FFI_EXT` 定义为 `.alib`，插件文件需以
+`.alib` 后缀部署；Windows / macOS 保持各自的原生扩展名。
 
 ## 5. 编译宏
 
@@ -128,10 +131,14 @@ Access-Control-Allow-Origin: *
   "platform-exports": {
     "windows": { "./.dytes/cyctron.exe": "cyctron.exe" },
     "linux": { "./.dytes/cyctron": "cyctron.bin" },
+    "arm": { "./.dytes/cyctron": "cyctron.arm" },
     "macos": { "./.dytes/cyctron": "cyctron.app" }
   }
 }
 ```
+
+其中 `arm` 表示 Linux ARM64（aarch64），产物后缀固定为 `.arm`；发布到
+`core/cyctron/<version>/arm/cyctron.arm`。
 
 发布 workflow `.github/workflows/dytes-release.yml` 在 tag 触发时读取该文件，
 按平台构建后调用 `dytes publish`。

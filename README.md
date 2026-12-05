@@ -46,11 +46,13 @@ cmake --build build -j4
 cargo build --release --manifest-path examples/libary_demo/Cargo.toml
 cp examples/libary_demo/target/release/libary_demo.dll .dytes/libary/     # Windows
 cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.so  # Linux
+cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.alib  # Linux ARM
 
 # SSE 事件源示例
 cargo build --release --manifest-path examples/sse_demo/Cargo.toml
 cp examples/sse_demo/target/release/sse_demo.dll .dytes/libary/           # Windows
 cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.so        # Linux
+cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.alib        # Linux ARM
 ```
 
 ### 3. 启动

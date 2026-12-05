@@ -18,11 +18,13 @@ C 测试与接口测试需要先把插件放入约定目录：
 cargo build --release --manifest-path examples/libary_demo/Cargo.toml
 cp examples/libary_demo/target/release/libary_demo.dll .dytes/libary/          # Windows
 cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.so  # Linux
+cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.alib  # Linux ARM
 
 # SSE 插件
 cargo build --release --manifest-path examples/sse_demo/Cargo.toml
 cp examples/sse_demo/target/release/sse_demo.dll .dytes/libary/                # Windows
 cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.so   # Linux
+cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.alib   # Linux ARM
 ```
 
 插件缺失时，相关 `add_test` 不会注册（CMake 里用 `if(EXISTS ...)` 判断）。
@@ -137,7 +139,7 @@ tail -n 20 build/results/stress.jsonl
 
 ## 6. CI
 
-- 发布 workflow `dytes-release.yml` 在 Windows / Linux / macOS 上构建，
+- 发布 workflow `dytes-release.yml` 在 Windows / Linux / Linux ARM64 / macOS 上构建，
   使用 `-DBUILD_TESTS=OFF`，不在发布流程中运行测试。
 - 本地或独立测试任务使用默认 `BUILD_TESTS=ON`：
 

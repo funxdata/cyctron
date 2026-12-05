@@ -7,7 +7,7 @@
 <项目根目录>/
   cyctron(.exe)          cyctron 可执行文件
   libary/
-    hello.dll            你的能力库（Linux/macOS 为 hello.so / hello.dylib）
+    hello.dll            你的能力库（Linux 为 hello.so，ARM 为 hello.alib，macOS 为 hello.dylib）
   web/                   可选：静态页面
   cyctron.pid            运行时生成，不入库
 ```
@@ -116,6 +116,7 @@ cargo build --release --manifest-path my_plugin/Cargo.toml
 | --- | --- | --- |
 | Windows | `target/release/my_plugin.dll` | `libary/my_plugin.dll` |
 | Linux | `target/release/libmy_plugin.so` | `libary/my_plugin.so` |
+| Linux ARM（aarch64 / arm） | `target/release/libmy_plugin.so` | `libary/my_plugin.alib` |
 | macOS | `target/release/libmy_plugin.dylib` | `libary/my_plugin.dylib` |
 
 本地测试时放到 `.dytes/libary/`，与服务一起启动：

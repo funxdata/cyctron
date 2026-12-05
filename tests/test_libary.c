@@ -2,17 +2,13 @@
 // 覆盖：GET 无参/带参/不存在、POST 空/正常、PATCH、UPDATE、PUT、DELETE、
 //       边界（NULL 入参、非法 JSON、未知符号、缺失插件）
 #include "../include/calldyn.h"
+#include "../include/global.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
-#define PLUGIN "./.dytes/libary/libary_demo.dll"
-#define MISSING_PLUGIN "./.dytes/libary/nope.dll"
-#else
-#define PLUGIN "./.dytes/libary/libary_demo.so"
-#define MISSING_PLUGIN "./.dytes/libary/nope.so"
-#endif
+#define PLUGIN "./.dytes/libary/libary_demo" FFI_EXT
+#define MISSING_PLUGIN "./.dytes/libary/nope" FFI_EXT
 
 static int passed = 0, failed = 0;
 

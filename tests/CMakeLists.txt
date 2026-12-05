@@ -6,11 +6,19 @@
 #     build/results/stress.jsonl（可设置 STRESS_REPORT_DIR 覆盖）
 #   - 其余为纯函数/单元测试，全平台构建并注册 CTest
 
+# 插件扩展名与 include/global.h 保持一致：
+# Windows .dll、macOS .dylib、Linux ARM .alib、其他 Linux .so
 if(WIN32)
-    set(LIBARY_PLUGIN "${CMAKE_SOURCE_DIR}/.dytes/libary/libary_demo.dll")
+    set(PLUGIN_EXT ".dll")
+elseif(APPLE)
+    set(PLUGIN_EXT ".dylib")
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64|arm")
+    set(PLUGIN_EXT ".alib")
 else()
-    set(LIBARY_PLUGIN "${CMAKE_SOURCE_DIR}/.dytes/libary/libary_demo.so")
+    set(PLUGIN_EXT ".so")
 endif()
+
+set(LIBARY_PLUGIN "${CMAKE_SOURCE_DIR}/.dytes/libary/libary_demo${PLUGIN_EXT}")
 
 # ---------- libary：两个平台都构建 ----------
 add_executable(test_libary test_libary.c
@@ -37,11 +45,7 @@ if(EXISTS "${LIBARY_PLUGIN}")
 endif()
 
 # ---------- SSE：插件存在时注册 ----------
-if(WIN32)
-    set(SSE_PLUGIN "${CMAKE_SOURCE_DIR}/.dytes/libary/sse_demo.dll")
-else()
-    set(SSE_PLUGIN "${CMAKE_SOURCE_DIR}/.dytes/libary/sse_demo.so")
-endif()
+set(SSE_PLUGIN "${CMAKE_SOURCE_DIR}/.dytes/libary/sse_demo${PLUGIN_EXT}")
 
 add_executable(test_sse test_sse.c
     ../src/handler_sse.c ../src/calldyn.c ../src/plugin_path.c

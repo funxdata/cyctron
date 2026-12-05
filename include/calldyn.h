@@ -30,7 +30,7 @@ int call_local_dyn_libffi(const char *ffi_path, const char *func_name,
 
 /**
  * 调用 NNG 动态库的 process_init 函数
- * @param lib_name   库名（如 "soket_demo"、"libsoket_demo.so"）
+ * @param lib_name   库名（如 "soket_demo"、"libsoket_demo.so"、"libsoket_demo.alib"）
  * @param json_in    输入 JSON
  * @param json_out   输出 JSON（需要调用者 free）
  * @return 0 成功，负数失败

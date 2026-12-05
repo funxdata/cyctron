@@ -157,7 +157,7 @@ int call_local_dyn_libffi(const char *ffi_path, const char *func_name, const cha
 
 /**
  * 调用 NNG 动态库的 process_init 函数
- * @param lib_name  库名，可带扩展名（如 "soket_demo"、"libsoket_demo.so"）
+ * @param lib_name  库名，可带扩展名（如 "soket_demo"、"libsoket_demo.so"、"libsoket_demo.alib"）
  * @param json_in   输入 JSON
  * @param json_out  输出 JSON（需要调用者 free）
  * @return 0 成功，负数失败
@@ -170,7 +170,7 @@ int call_local_dyn_socklibffi(const char *lib_name, const char *json_in, char **
     /* 去掉常见扩展名，得到平台无关的库名基名 */
     char base[256];
     size_t len = strlen(lib_name);
-    static const char *exts[] = { ".so", ".dylib", ".dll" };
+    static const char *exts[] = { ".alib", ".so", ".dylib", ".dll" };
     size_t cut = len;
     for (size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); i++) {
         size_t n = strlen(exts[i]);

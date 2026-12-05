@@ -1,6 +1,7 @@
 // test_libary_stress.c - libary_demo FFI 压力测试
 // 串行 + 多线程并发调用动态库，验证零失败并输出吞吐
 #include "../include/calldyn.h"
+#include "../include/global.h"
 #include "stress_report.h"
 #include <pthread.h>
 #include <stdio.h>
@@ -8,11 +9,7 @@
 #include <string.h>
 #include <time.h>
 
-#ifdef _WIN32
-#define PLUGIN "./.dytes/libary/libary_demo.dll"
-#else
-#define PLUGIN "./.dytes/libary/libary_demo.so"
-#endif
+#define PLUGIN "./.dytes/libary/libary_demo" FFI_EXT
 #define SERIAL_N 20000
 #define THREADS 8
 #define PER_THREAD 5000

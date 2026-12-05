@@ -6,7 +6,7 @@
 //
 // 查找顺序：
 //   1. ./libary/<name><ext>
-//   2. ./libary/lib<name><ext>（Linux 上的 sys 库约定）
+//   2. ./libary/lib<name><ext>（Linux 上的 sys 库约定；ARM 的 ext 为 .alib）
 
 #include "plugin_path.h"
 #include "global.h"
@@ -46,7 +46,7 @@ int plugin_resolve_path(const char *name, char *out, size_t out_size) {
     }
     if (file_exists(out)) return 0;
 
-    // libary 回退：Linux 上的 sys 库按约定安装为 lib<name>.so
+    // libary 回退：Linux 上的 sys 库按约定安装为 lib<name><ext>
     char lib_path[PLUGIN_PATH_MAX];
     n = snprintf(lib_path, sizeof(lib_path), "%s%slib%s%s",
                  LIBARY_DIR, PATH_SEP, name, FFI_EXT);

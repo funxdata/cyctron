@@ -11,12 +11,9 @@
 
 #include "../include/calldyn.h"
 #include "../include/handler_sse.h"
+#include "../include/global.h"
 
-#ifdef _WIN32
-#define SSE_PLUGIN "./.dytes/libary/sse_demo.dll"
-#else
-#define SSE_PLUGIN "./.dytes/libary/sse_demo.so"
-#endif
+#define SSE_PLUGIN "./.dytes/libary/sse_demo" FFI_EXT
 
 static int passed = 0, failed = 0;
 

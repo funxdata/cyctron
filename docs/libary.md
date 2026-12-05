@@ -14,9 +14,12 @@ cyctron 只从 `./libary/` 加载能力库：
 | --- | --- | --- |
 | Windows | `.\libary` | `.dll` |
 | Linux | `./libary` | `.so` |
+| Linux ARM（aarch64 / arm） | `./libary` | `.alib` |
 | macOS | `./libary` | `.dylib` |
 
 目录与扩展名由 `include/global.h` 定义，路径解析集中在 `src/plugin_path.c`。
+ARM 设备在编译期使用 `.alib` 作为能力库扩展名，插件产物需按该后缀放置
+（例如 Rust 的 `libfoo.so` 部署为 `libary/foo.alib`）。
 `./libary/` 被 `.gitignore` 忽略，插件产物不入库。`./plugins/` 由 chatllm 管理，
 不属于 cyctron 的插件目录。
 
@@ -158,7 +161,7 @@ curl -X POST http://127.0.0.1:44944/libary_demo \
    - WebSocket `call`：请求里的 `symbol` 原样调用；
    - SSE：默认 `sse_next`，通用模式原样调用 `symbol`；
    - realtime：`process_init`。
-3. 编译为 `.so` / `.dll` / `.dylib`。
+3. 编译为 `.so` / `.alib` / `.dll` / `.dylib`（ARM 设备使用 `.alib`）。
 4. 放到 `./libary/<name>.<ext>`。
 5. 通过 `/<name>` 调用。完整示例对照见 [examples/README.md](../examples/README.md)。
 

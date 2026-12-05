@@ -66,6 +66,7 @@ Access-Control-Max-Age: 86400
 
 - Windows：`.dll`
 - Linux：`.so`
+- Linux ARM（aarch64 / arm）：`.alib`
 - macOS：`.dylib`
 
 请求方法与 `FFI-Symbol` 决定导出函数，详见 [libary.md](./libary.md)。

@@ -64,6 +64,7 @@ cargo build --release --manifest-path examples/libary_demo/Cargo.toml
 
 cp examples/libary_demo/target/release/libary_demo.dll .dytes/libary/       # Windows
 cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.so  # Linux / macOS
+cp examples/libary_demo/target/release/liblibary_demo.so .dytes/libary/libary_demo.alib  # Linux ARM
 ```
 
 ### sse_demo
@@ -73,6 +74,7 @@ cargo build --release --manifest-path examples/sse_demo/Cargo.toml
 
 cp examples/sse_demo/target/release/sse_demo.dll .dytes/libary/             # Windows
 cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.so  # Linux / macOS
+cp examples/sse_demo/target/release/libsse_demo.so .dytes/libary/sse_demo.alib  # Linux ARM
 ```
 
 ### soket_demo
