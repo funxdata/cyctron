@@ -134,56 +134,72 @@ rt_task_t* rt_create_task(rt_manager_t *mgr, const char *uuid, const char *socke
     return &node->task;
 }
 
-int rt_start_task(rt_task_t *task, const char *lib_name) {
-    if (!task) return -1;
+/* bind 失败原因：错误码稳定，消息仅用于日志/客户端提示。 */
+static void set_start_error(const char **err_code, const char **err_msg,
+                            const char *code, const char *msg) {
+    if (err_code) *err_code = code;
+    if (err_msg) *err_msg = msg;
+}
+
+int rt_start_task_ex(rt_task_t *task, const char *lib_name,
+                     const char **err_code, const char **err_msg) {
+    set_start_error(err_code, err_msg, NULL, NULL);
+    if (!task) {
+        set_start_error(err_code, err_msg, "invalid_task", "task is NULL");
+        return -1;
+    }
     const char *lib = lib_name ? lib_name : "soket_demo";
     if (!plugin_name_is_safe(lib)) {
         log_error("[Scheduler] invalid lib name: %s", lib);
+        set_start_error(err_code, err_msg, "invalid_lib", "invalid library name");
         return -1;
     }
     if (task->status == RT_TASK_RUNNING) {
         log_warn("[Scheduler] Task %s already running", task->uuid);
         return 0;
     }
-    
+
     rt_task_node_t *node = (rt_task_node_t*)task;
     char socket_url[256];
-    
+
     // 创建 NNG 监听
     if (!node->nng_initialized) {
         int rv = nng_pub0_open(&node->nng_sock);
         if (rv != 0) {
             log_error("[Scheduler] nng_pub0_open failed: %s", nng_strerror(rv));
+            set_start_error(err_code, err_msg, "nng_error", "nng_pub0_open failed");
             return -1;
         }
-        
+
         snprintf(socket_url, sizeof(socket_url), "ipc://%s", task->socket_id);
-        
+
         rv = nng_listen(node->nng_sock, socket_url, NULL, 0);
         if (rv != 0) {
             log_error("[Scheduler] nng_listen %s failed: %s", socket_url, nng_strerror(rv));
             nng_close(node->nng_sock);
+            node->nng_initialized = 0;
+            set_start_error(err_code, err_msg, "nng_error", "nng_listen failed");
             return -1;
         }
-        
+
         node->nng_initialized = 1;
         log_info("[Scheduler] NNG listening on %s", socket_url);
     }
-    
+
     // 构建调用参数
     char json_in[512];
 
     snprintf(socket_url, sizeof(socket_url), "ipc://%s", task->socket_id);
-    
-    snprintf(json_in, sizeof(json_in), 
+
+    snprintf(json_in, sizeof(json_in),
              "{\"config\":{\"uuid\":\"%s\",\"nng_url\":\"%s\"}}",
              task->uuid, socket_url);
-    
+
     log_info("[Scheduler] Starting %s with %s", task->uuid, lib);
-    
+
     char *json_out = NULL;
     int ret = call_local_dyn_socklibffi(lib, json_in, &json_out);
-    
+
     if (ret == 0) {
         task->status = RT_TASK_RUNNING;
         log_info("[Scheduler] Started: %s", task->uuid);
@@ -194,11 +210,36 @@ int rt_start_task(rt_task_t *task, const char *lib_name) {
         send_rt_event("bind", task->uuid, "running");
         return 0;
     }
-    
+
+    switch (ret) {
+        case -100:
+            set_start_error(err_code, err_msg, "invalid_lib", "invalid library name");
+            break;
+        case -1:
+            set_start_error(err_code, err_msg, "library_load_failed",
+                            "failed to load library (missing file or dependency)");
+            break;
+        case -2:
+            set_start_error(err_code, err_msg, "missing_process_init",
+                            "library does not export process_init");
+            break;
+        case -3:
+            set_start_error(err_code, err_msg, "out_of_memory",
+                            "failed to allocate plugin output buffer");
+            break;
+        default:
+            set_start_error(err_code, err_msg, "plugin_error",
+                            "process_init returned non-zero");
+            break;
+    }
     log_error("[Scheduler] Start %s failed: %d", task->uuid, ret);
     if (json_out) free(json_out);
     task->status = RT_TASK_ERROR;
     return -1;
+}
+
+int rt_start_task(rt_task_t *task, const char *lib_name) {
+    return rt_start_task_ex(task, lib_name, NULL, NULL);
 }
 
 // 从链表摘除后调用；不持有 g_scheduler.mutex

@@ -116,6 +116,7 @@ URI 含 `..` 返回 400。
 | UPDATE | `update_test` | `{"id":N,...}` 全量替换 |
 | PUT | `put_test` | 与 UPDATE 同语义 |
 | DELETE | `delete_test` | `{"id":N}` 删除 |
+| realtime | `process_init` | WebSocket `bind` 握手：记录 `uuid`/`nng_url` 并返回 `ok`（不消费 NNG 消息） |
 
 构建与放置：
 

@@ -46,6 +46,14 @@ void rt_cleanup(rt_manager_t *mgr);
 
 rt_task_t* rt_create_task(rt_manager_t *mgr, const char *uuid, const char *socket_path);
 int rt_start_task(rt_task_t *task, const char *lib_name);
+
+/*
+ * 启动任务，并把失败原因回传给调用方（用于 WebSocket bind 的错误事件）。
+ * 成功返回 0；失败返回 -1，*err_code / *err_msg 指向静态字符串，调用方不需要释放。
+ * err_code / err_msg 允许为 NULL。
+ */
+int rt_start_task_ex(rt_task_t *task, const char *lib_name,
+                     const char **err_code, const char **err_msg);
 int rt_stop_task(rt_task_t *task);
 int rt_remove_task(rt_task_t *task);
 rt_task_t* rt_find_task_by_uuid(rt_manager_t *mgr, const char *uuid);

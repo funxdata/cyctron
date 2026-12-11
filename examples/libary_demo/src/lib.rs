@@ -69,6 +69,90 @@ fn write_out_str(json_out: *mut c_char, s: &str) -> c_int {
     0
 }
 
+// ---------------- realtime：process_init ----------------
+//
+// WebSocket bind 链路（docs/websocket.md §3.1）：
+//
+//   {"cmd":"bind","uuid":"task-001","lib":"libary_demo"}
+//   → cyctron 创建任务并监听 ipc:///tmp/cyctron_task-001.sock
+//   → 以两参数 ABI 调用本符号：
+//     {"config":{"uuid":"task-001","nng_url":"ipc:///tmp/cyctron_task-001.sock"}}
+//
+// 两参数 ABI 约定：
+//   - json_in 可能为 NULL；
+//   - json_out 由宿主分配（1 MB），插件写入以 '\0' 结尾的 JSON；
+//   - 返回 0 表示 bind 成功；非 0 表示 bind 失败，宿主不会解析输出内容。
+//
+// 本示例只校验并记录握手参数，不消费 NNG 消息：libary_demo 用于验证
+// HTTP 调用与 bind 握手链路。需要真正收发实时消息的插件请参考 soket_demo
+// （NNG SUB + 订阅循环）。导出 process_init 后，bind 不再返回
+// "dlsym failed (symbol=process_init)"。
+
+#[derive(Clone, Debug)]
+struct RealtimeConfig {
+    uuid: String,
+    nng_url: Option<String>,
+}
+
+static REALTIME_CONFIG: OnceLock<RwLock<Option<RealtimeConfig>>> = OnceLock::new();
+
+fn realtime_config() -> &'static RwLock<Option<RealtimeConfig>> {
+    REALTIME_CONFIG.get_or_init(|| RwLock::new(None))
+}
+
+/// realtime 任务初始化：`bind` 要求插件导出该符号。
+///
+/// 成功时返回 0，并写入类似：
+/// `{"ok":true,"uuid":"task-001","nng_url":"ipc:///tmp/cyctron_task-001.sock",
+///   "mode":"noop","note":"..."}`
+///
+/// 失败时必须返回非 0（宿主只看返回码）；`uuid` 缺失是最常见的失败原因。
+#[no_mangle]
+pub extern "C" fn process_init(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    if json_out.is_null() {
+        return -1;
+    }
+
+    let input = parse_in(json_in);
+    let config = input.get("config");
+    let uuid = config
+        .and_then(|c| c.get("uuid"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
+    if uuid.is_empty() {
+        return -1;
+    }
+
+    let nng_url = config
+        .and_then(|c| c.get("nng_url"))
+        .and_then(|v| v.as_str())
+        .map(str::to_owned);
+
+    if let Ok(mut slot) = realtime_config().write() {
+        if let Some(prev) = slot.as_ref() {
+            // 同一个插件实例被重复 bind 时覆盖旧配置；日志便于排查 uuid 复用。
+            println!(
+                "[libary_demo] process_init: replacing uuid={} nng_url={:?}",
+                prev.uuid, prev.nng_url
+            );
+        }
+        *slot = Some(RealtimeConfig {
+            uuid: uuid.to_string(),
+            nng_url: nng_url.clone(),
+        });
+    }
+
+    let resp = json!({
+        "ok": true,
+        "uuid": uuid,
+        "nng_url": nng_url,
+        "mode": "noop",
+        "note": "libary_demo validates the realtime bind handshake; use soket_demo for NNG pub/sub",
+    });
+    write_out(json_out, &resp)
+}
+
 // ---------------- GET：无参数 → 全部资源；带 id → 单个资源 ----------------
 #[no_mangle]
 pub extern "C" fn get_test(json_in: *const c_char, json_out: *mut c_char) -> c_int {

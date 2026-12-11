@@ -37,7 +37,7 @@ cyctron 不会为单次 HTTP 调用扩容输出缓冲区。
 
 | 目录 | 用途 | 导出符号 | 放置位置 | 调用链路 |
 | --- | --- | --- | --- | --- |
-| `libary_demo` | HTTP 插件模板（CRUD） | `get_test`、`post_test`、`patch_test`、`update_test`、`put_test`、`delete_test` | `libary/` | HTTP |
+| `libary_demo` | HTTP 插件模板（CRUD）+ realtime 握手 | `get_test`、`post_test`、`patch_test`、`update_test`、`put_test`、`delete_test`、`process_init` | `libary/` | HTTP / WebSocket `bind` |
 | `sse_demo` | SSE 事件源 | `process_init`、`sse_next`、`sse_status`、`sse_reset` | `libary/` | `/sse` |
 | `soket_demo` | realtime / NNG 任务插件 | `process_init` | `libary/`（回退 `core/`） | WebSocket `bind` |
 | `rust_demo` | 直连 `dlopen` 与 `cargo test` 模板 | `post_add`、`post_sub`、`post_mul`、`post_div`、`post_user`、`post_echo`、`post_health`、`post_batch`、`post_sum`、`post_sleep`、`post_db_*` | 任意（调用方 `dlopen`） | 直连 / HTTP |
@@ -48,7 +48,8 @@ cyctron 不会为单次 HTTP 调用扩容输出缓冲区。
 2. **只抄对应模板**：
    - HTTP 插件 → `libary_demo`（固定缓冲、`-2` 超限）；
    - SSE 事件源 → `sse_demo`；
-   - realtime 任务 → `soket_demo` 的 `process_init`；
+   - realtime 任务 → `soket_demo`（NNG pub/sub）或 `libary_demo`（仅验证
+     `bind` 握手，不消费 NNG 消息）；
    - 库间直连 → `rust_demo`。
 3. **符号名**：HTTP 是 `<method>_<symbol>`，WebSocket `call` 与 SSE 通用模式原样使用。
 4. **不要返回 Rust 类型**：跨边界只用 C 类型；输出必须 NUL 结尾。
@@ -101,6 +102,10 @@ cargo test --manifest-path examples/rust_demo/Cargo.toml
 - 输入：UTF-8 JSON；query 优先（`?id=2` → `{"id":2}`），否则取请求体。
 - 输出：紧凑 JSON，NUL 结尾；超过 1 MB 返回 `-2`。
 - 状态保存在进程内 `RwLock<HashMap>`，依赖 cyctron 的 `dlopen` 句柄缓存。
+- `process_init`：WebSocket `bind` 的握手入口，接收
+  `{"config":{"uuid":"...","nng_url":"ipc://..."}}`，记录配置并返回
+  `{"ok":true,"uuid":"...","nng_url":"...","mode":"noop"}`。它不消费 NNG
+  消息，只用于验证 bind 链路；完整的实时任务见 `soket_demo`。
 - 对应测试：`tests/test_libary.c`、`tests/test_libary_stress.c`、`ts/libary_request.ts`。
 
 ### sse_demo

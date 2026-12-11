@@ -35,14 +35,45 @@ ws://<host>:44944/soket
 {"cmd":"bind","uuid":"task-001","lib":"soket_demo"}
 ```
 
-- `uuid` 必填，任务唯一标识。
-- `lib` 可选，默认 `soket_demo`。
-- 服务端创建 realtime 任务、监听 NNG PUB，并调用插件的 `process_init`。
-- 结果事件：
+- `uuid` 必填，任务唯一标识；同一 `uuid` 已存在时返回 `task_exists`。
+- `lib` 可选，默认 `soket_demo`；值必须匹配 `[A-Za-z0-9_-]`。
+- **`lib` 必须导出 `process_init`（两参数 ABI）**。服务端创建 realtime 任务、
+  监听 NNG PUB 后，用下面的输入调用该符号：
+
+  ```json
+  {"config":{"uuid":"task-001","nng_url":"ipc:///tmp/cyctron_task-001.sock"}}
+  ```
+
+  - `examples/soket_demo` 是完整的 NNG 实时任务示例；
+  - `examples/libary_demo` 也导出了 no-op 的 `process_init`，可用于验证 bind 链路；
+  - 自己实现的插件如果在 `libary/` 里却看不到该符号，bind 会返回
+    `missing_process_init`，而不是只返回笼统的 `failed`。
+
+- 成功事件：
 
 ```json
 {"type":"realtime","data":{"action":"bind","uuid":"task-001","status":"success"}}
 ```
+
+- 失败事件（`error` 机器可读，`message` 用于展示）：
+
+```json
+{"type":"realtime","data":{"action":"bind","uuid":"task-001","status":"failed",
+ "error":"missing_process_init","message":"library does not export process_init"}}
+```
+
+| error | 含义 |
+| --- | --- |
+| `invalid_lib` | `lib` 为空或包含非法字符 |
+| `task_exists` | 同一 `uuid` 的任务已存在 |
+| `out_of_memory` | 创建任务失败（内存不足） |
+| `nng_error` | NNG PUB 打开或 `ipc://` 监听失败 |
+| `library_load_failed` | 动态库不存在或依赖加载失败 |
+| `missing_process_init` | 动态库未导出 `process_init` |
+| `plugin_error` | `process_init` 返回非 0 |
+| `invalid_task` | 内部错误（任务指针为空） |
+
+> 旧客户端只读取 `status` 即可；`error` / `message` 是新增字段，向后兼容。
 
 ### 3.2 msg
 
@@ -141,12 +172,15 @@ ws://<host>:44944/soket
 
 - `bind` → `rt_create_task` + `rt_start_task`。
 - 每个任务监听 `ipc:///tmp/cyctron_<uuid>.sock`。
-- 插件通过 `process_init` 收到（两参数 ABI）：
+- 插件必须导出 `process_init`（两参数 ABI），输入为：
 
 ```json
 {"config":{"uuid":"task-001","nng_url":"ipc:///tmp/cyctron_task-001.sock"}}
 ```
 
+- `process_init` 返回 0 表示 bind 成功；非 0 会让 bind 失败，并按上表的
+  `error` 回传原因。插件只记录握手、不消费 NNG 消息时，可参考
+  `examples/libary_demo` 中的 no-op 实现。
 - 任务状态：`IDLE/RUNNING/PAUSED/STOPPED/ERROR`。
 
 详见 [realtime-nng.md](./realtime-nng.md)。

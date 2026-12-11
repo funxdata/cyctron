@@ -72,10 +72,38 @@ static void ws_conn_unregister(struct mg_connection *c) {
 // ============================================
 static void send_event_to(struct mg_connection *c, const char *action,
                           const char *uuid, const char *status) {
-    char msg[256];
+    char euuid[256];
+    event_escape_json(uuid ? uuid : "", euuid, sizeof(euuid));
+    char msg[320];
     snprintf(msg, sizeof(msg),
              "{\"action\":\"%s\",\"uuid\":\"%s\",\"status\":\"%s\"}",
-             action, uuid ? uuid : "", status ? status : "");
+             action, euuid, status ? status : "");
+    event_push_with_type_to(c, "realtime", msg);
+}
+
+/*
+ * bind 失败时带上机器可读的 error 与可读的 message：
+ *   {"action":"bind","uuid":"...","status":"failed",
+ *    "error":"missing_process_init","message":"library does not export process_init"}
+ * 旧客户端只检查 status，新增字段向后兼容。
+ */
+static void send_bind_result(struct mg_connection *c, const char *uuid, int ok,
+                             const char *err_code, const char *err_msg) {
+    if (ok) {
+        send_event_to(c, "bind", uuid, "success");
+        return;
+    }
+
+    char euuid[256], ecode[96], emsg[256];
+    event_escape_json(uuid ? uuid : "", euuid, sizeof(euuid));
+    event_escape_json(err_code ? err_code : "unknown", ecode, sizeof(ecode));
+    event_escape_json(err_msg ? err_msg : "", emsg, sizeof(emsg));
+
+    char msg[768];
+    snprintf(msg, sizeof(msg),
+             "{\"action\":\"bind\",\"uuid\":\"%s\",\"status\":\"failed\","
+             "\"error\":\"%s\",\"message\":\"%s\"}",
+             euuid, ecode, emsg);
     event_push_with_type_to(c, "realtime", msg);
 }
 
@@ -95,14 +123,29 @@ static void handle_bind(struct mg_connection *c, const ws_command_t *req) {
     }
 
     rt_task_t *task = rt_create_task(g_rt_manager, req->uuid, socket_path);
-    if (task) {
-        task->conn_id = c->id;
-        int ret = rt_start_task(task, lib);
-        send_event_to(c, "bind", req->uuid, ret == 0 ? "success" : "failed");
-        log_info("[WS] Bind %s: %s", req->uuid, ret == 0 ? "success" : "failed");
+    if (!task) {
+        const char *code = "out_of_memory";
+        const char *message = "failed to create task";
+        if (rt_find_task_by_uuid(g_rt_manager, req->uuid)) {
+            code = "task_exists";
+            message = "task with this uuid already exists";
+        }
+        send_bind_result(c, req->uuid, 0, code, message);
+        log_error("[WS] Failed to create task for %s (%s)", req->uuid, code);
+        return;
+    }
+
+    task->conn_id = c->id;
+    const char *err_code = NULL;
+    const char *err_msg = NULL;
+    int ret = rt_start_task_ex(task, lib, &err_code, &err_msg);
+    send_bind_result(c, req->uuid, ret == 0, err_code, err_msg);
+    if (ret == 0) {
+        log_info("[WS] Bind %s: success", req->uuid);
     } else {
-        event_push_json_string_to(c, "error", "Failed to create task");
-        log_error("[WS] Failed to create task for %s", req->uuid);
+        log_error("[WS] Bind %s: failed (%s: %s)", req->uuid,
+                  err_code ? err_code : "unknown",
+                  err_msg ? err_msg : "unknown");
     }
 }
 
