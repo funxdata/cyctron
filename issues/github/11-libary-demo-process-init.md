@@ -1,9 +1,10 @@
 # GitHub #11 libary_demo 缺少 process_init，按文档 bind 会失败
 
-- 来源：GitHub issue [#11](https://github.com/funxdata/cyctron/issues/11)
-- 状态：open
+- 来源：GitHub issue [#11](https://github.com/funxdata/cyctron/issues/11)（已随 v1.0.24 修复）
+- 状态：closed
 - 标签：（无）
 - 创建：2026-12-11
+- 关闭：2026-12-11
 - 同步：2026-12-11
 
 > 本文件是线上 issue 正文的镜像，只读参考；更新状态或补充内容请回到线上 issue。
