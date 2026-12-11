@@ -1,12 +1,12 @@
-# GitHub #9 移动介质（exFAT）上 SQLite 使用 WAL：拔盘/断电易损坏，建议按文件系统切换日志模式
+# GitHub #9 移动介质（exFAT）上 SQLite 使用 WAL：拔盘/断电易损坏，建议按文件系统切换日志模式（已转移）
 
-- 来源：GitHub issue [#9](https://github.com/funxdata/cyctron/issues/9)
-- 状态：open
+- 来源：GitHub issue [#9](https://github.com/funxdata/cyctron/issues/9)（已转移至 [funxdata/database#3](https://github.com/funxdata/database/issues/3)）
+- 状态：transferred
 - 标签：bug
 - 创建：2026-11-25
-- 同步：2026-12-02
+- 同步：2026-12-11
 
-> 本文件是线上 issue 正文的镜像，只读参考；更新状态或补充内容请回到线上 issue。
+> 本文件是线上 issue 正文的镜像，只读参考；后续跟进请到 funxdata/database#3。
 
 ---
 
