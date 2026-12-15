@@ -19,6 +19,8 @@ static const char *INDEX_HTML_CONTENT =
     "  <meta name=\"viewport\" content=\"width=device-width,minimum-scale=1,maximum-scale=1,initial-scale=1,user-scalable=no\">\n"
     "  <link rel=\"icon\" href=\"https://book.funxdata.com/public/funxdata.ico\">\n"
     "  <title>Piksel</title>\n"
+    // 与 funxui.css 的 #asides/#app 布局约定对齐：body 作为 flex 容器，避免 #app 被推到视口外。
+    "  <style>body{display:flex;min-height:0}#app{flex:1;min-width:0}</style>\n"
     "</head>\n"
     "<body>\n"
     "  <div id=\"asides\" class=\"vg-asides\"></div>\n"
@@ -73,14 +75,32 @@ int static_resolve_path(const char *uri, char *out, size_t out_size) {
     return 0;
 }
 
+// 库/API 前缀：这些路径不走 SPA fallback，未命中时应返回 API 的 404 而不是首页 HTML。
+static int is_lib_prefix(const char *uri) {
+    static const char *prefixes[] = {
+        "/info_lib", "/chatllm", "/material_lib", "/workspace_lib",
+        "/plugin_lib", "/sysinfo", "/database", "/designsoft", "/library",
+        "/ostfil", "/kv_lib", NULL
+    };
+    for (int i = 0; prefixes[i]; i++) {
+        size_t n = strlen(prefixes[i]);
+        if (strncmp(uri, prefixes[i], n) == 0 &&
+            (uri[n] == '\0' || uri[n] == '/' || uri[n] == '?')) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // 判断无后缀 URI 是否允许 SPA fallback（仅浏览器 HTML 导航）。
-// /assets、/soket、/sse 以及带后缀的资源不参与回退。
+// /assets、/soket、/sse、库/API 前缀以及带后缀的资源不参与回退。
 int static_should_fallback(const char *uri, const char *accept) {
     if (!uri || uri[0] == '\0' || strcmp(uri, "/") == 0) return 0;
     if (has_file_extension(uri)) return 0;
     if (strcmp(uri, "/assets") == 0 || strncmp(uri, "/assets/", 8) == 0) return 0;
     if (strcmp(uri, "/soket") == 0) return 0;
     if (strcmp(uri, "/sse") == 0 || strncmp(uri, "/sse?", 5) == 0) return 0;
+    if (is_lib_prefix(uri)) return 0;
     return accept && strstr(accept, "text/html") != NULL;
 }
 
@@ -129,7 +149,13 @@ void ev_handler_static(struct mg_connection *c, int ev, void *ev_data) {
         return;
     }
     // 无后缀页面路由：web/<uri>/index.html 存在则直接服务；否则 HTML 导航回退首页
-    if (static_should_fallback(uri, accept)) {
+    // 仅 GET/HEAD 允许回退，避免把 API 的 POST/PUT 等请求吞成首页 HTML。
+    char method[8] = "";
+    size_t mlen = hm->method.len < sizeof(method) - 1 ? hm->method.len : sizeof(method) - 1;
+    memcpy(method, hm->method.buf, mlen);
+    method[mlen] = '\0';
+    int is_get_or_head = strcmp(method, "GET") == 0 || strcmp(method, "HEAD") == 0;
+    if (is_get_or_head && static_should_fallback(uri, accept)) {
         struct stat st;
         if (stat(file_path, &st) != 0 || !S_ISREG(st.st_mode)) {
             log_debug("[Static] SPA fallback: %s -> index", uri);

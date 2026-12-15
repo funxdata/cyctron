@@ -38,6 +38,14 @@ int main(void) {
     check(static_should_fallback("/sse", "text/html") == 0, "/sse");
     check(static_should_fallback("/sse?x=1", "text/html") == 0, "/sse?x=1");
 
+    printf("== lib/API prefixes never fall back ==\n");
+    check(static_should_fallback("/info_lib", "text/html") == 0, "/info_lib");
+    check(static_should_fallback("/info_lib/router_list", "text/html") == 0,
+          "/info_lib/router_list");
+    check(static_should_fallback("/chatllm/xxx", "text/html") == 0, "/chatllm/xxx");
+    check(static_should_fallback("/library_foo", "text/html") == 1,
+          "/library_foo is not a lib prefix");
+
     printf("\n%d passed, %d failed\n", passed, failed);
     return failed == 0 ? 0 : 1;
 }
