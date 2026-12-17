@@ -1,27 +1,30 @@
 {
-  "name": "cyctron",
-  "uuid": "a3d837fd-da48-469a-8c1a-6424402e24d8",
-  "version": "1.0.27",
+  "author": "funxdata",
   "description": "local http server",
   "keywords": [
     "cyctron",
     "local"
   ],
-  "author": "funxdata",
-  "type": "core",
   "license": "MIT",
+  "name": "cyctron",
   "platform-exports": {
-    "windows": {
-      "./.dytes/cyctron.exe": "cyctron.exe"
+    "arm": {
+      "./.dytes/cyctron": "cyctron.arm"
     },
     "linux": {
       "./.dytes/cyctron": "cyctron.bin"
     },
-    "arm": {
-      "./.dytes/cyctron": "cyctron.arm"
-    },
     "macos": {
       "./.dytes/cyctron": "cyctron.app"
+    },
+    "windows": {
+      "./.dytes/cyctron.exe": {
+        "file": "cyctron.exe",
+        "sha256": "035148f9c789b5b495279ea7ca424de64168f810b0de94d5859565147e1a83b4"
+      }
     }
-  }
+  },
+  "type": "core",
+  "uuid": "a3d837fd-da48-469a-8c1a-6424402e24d8",
+  "version": "1.0.27"
 }
