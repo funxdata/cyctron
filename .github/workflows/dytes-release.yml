@@ -130,7 +130,7 @@ jobs:
       # ---------- 发布 ----------
       # 使用官方 Action；它会按 runner 平台下载对应 dytes 资产并执行 publish。
       - name: Publish with dytes
-        uses: dytescn/dytes@v0.3.1
+        uses: dytescn/dytes@v0.3.11
         env:
           # 显式声明平台，避免在 ARM runner 上依赖自动探测（arm 表示 Linux ARM64）。
           DYTES_PLATFORM: ${{ matrix.platform }}
