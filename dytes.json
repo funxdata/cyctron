@@ -8,23 +8,23 @@
   "license": "MIT",
   "name": "cyctron",
   "platform-exports": {
-    "arm": {
-      "./.dytes/cyctron": "cyctron.arm"
+    "windows_x64": {
+      "./.dytes/cyctron.exe": "cyctron.exe"
     },
-    "linux": {
+    "linux_x64": {
       "./.dytes/cyctron": "cyctron.bin"
     },
-    "macos": {
+    "linux_arm64": {
+      "./.dytes/cyctron": "cyctron.arm"
+    },
+    "macos_x64": {
       "./.dytes/cyctron": "cyctron.app"
     },
-    "windows": {
-      "./.dytes/cyctron.exe": {
-        "file": "cyctron.exe",
-        "sha256": "035148f9c789b5b495279ea7ca424de64168f810b0de94d5859565147e1a83b4"
-      }
+    "macos_arm64": {
+      "./.dytes/cyctron": "cyctron.app"
     }
   },
   "type": "core",
   "uuid": "a3d837fd-da48-469a-8c1a-6424402e24d8",
-  "version": "1.0.28"
+  "version": "1.0.29"
 }

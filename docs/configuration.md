@@ -129,10 +129,11 @@ Access-Control-Allow-Origin: *
   "description": "local http server",
   "type": "core",
   "platform-exports": {
-    "windows": { "./.dytes/cyctron.exe": "cyctron.exe" },
-    "linux": { "./.dytes/cyctron": "cyctron.bin" },
-    "arm": { "./.dytes/cyctron": "cyctron.arm" },
-    "macos": { "./.dytes/cyctron": "cyctron.app" }
+    "windows_x64": { "./.dytes/cyctron.exe": "cyctron.exe" },
+    "linux_x64": { "./.dytes/cyctron": "cyctron.bin" },
+    "linux_arm64": { "./.dytes/cyctron": "cyctron.arm" },
+    "macos_x64": { "./.dytes/cyctron": "cyctron.app" },
+    "macos_arm64": { "./.dytes/cyctron": "cyctron.app" }
   }
 }
 ```

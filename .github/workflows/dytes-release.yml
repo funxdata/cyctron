@@ -29,7 +29,7 @@ jobs:
             echo "tag ${GITHUB_REF_NAME} 与 dytes.json 版本 ${version} 不一致" >&2
             exit 1
           fi
-          platforms=$(node -e "const d=require('./dytes.json');const p=Object.keys(d['platform-exports']||{});process.stdout.write(JSON.stringify(p.length?p:['windows']))")
+          platforms=$(node -e "const d=require('./dytes.json');const p=Object.keys(d['platform-exports']||{});process.stdout.write(JSON.stringify(p.length?p:['windows_x64']))")
           if [ -f CMakeLists.txt ]; then
             build=cmake
           elif [ -f Cargo.toml ]; then
@@ -49,7 +49,7 @@ jobs:
       max-parallel: 1
       matrix:
         platform: ${{ fromJson(needs.prepare.outputs.platforms) }}
-    runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || matrix.platform == 'macos' && 'macos-latest' || matrix.platform == 'arm' && 'ubuntu-22.04-arm' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.platform == 'windows_x64' && 'windows-latest' || matrix.platform == 'linux_x64' && 'ubuntu-22.04' || matrix.platform == 'linux_arm64' && 'ubuntu-22.04-arm' || matrix.platform == 'macos_x64' && 'macos-15-intel' || matrix.platform == 'macos_arm64' && 'macos-latest' || 'ubuntu-22.04' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,7 +57,7 @@ jobs:
 
       # ---------- 依赖 ----------
       - name: Install build deps (Windows / MinGW)
-        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'windows'
+        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'windows_x64'
         uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
@@ -69,20 +69,17 @@ jobs:
             mingw-w64-x86_64-pkgconf
 
       - name: Install build deps (Linux)
-        if: needs.prepare.outputs.build == 'cmake' && (matrix.platform == 'linux' || matrix.platform == 'arm')
+        if: needs.prepare.outputs.build == 'cmake' && startsWith(matrix.platform, 'linux')
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
           packages="cmake ninja-build gcc pkg-config libffi-dev"
-          if [ "${{ matrix.platform }}" = "arm" ]; then
-            # dytes-arm.arm 是带 GUI 的发布产物，运行发布 CLI 需要 fontconfig。
-            packages="$packages libfontconfig1"
-          fi
+          # 发布使用 dytescn/dytes Action 的无 GUI 产物，无需 GUI 运行库。
           sudo apt-get install -y $packages
 
       - name: Install build deps (macOS)
-        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'macos'
+        if: needs.prepare.outputs.build == 'cmake' && startsWith(matrix.platform, 'macos')
         shell: bash
         run: |
           set -euo pipefail
@@ -94,18 +91,18 @@ jobs:
 
       # ---------- 构建 ----------
       - name: Build (cmake / Windows)
-        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'windows'
+        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'windows_x64'
         shell: msys2 {0}
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
           cmake --build build
 
       - name: Build (cmake / Unix)
-        if: needs.prepare.outputs.build == 'cmake' && matrix.platform != 'windows'
+        if: needs.prepare.outputs.build == 'cmake' && matrix.platform != 'windows_x64'
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ matrix.platform }}" = "macos" ]; then
+          if [[ "${{ matrix.platform }}" == macos_* ]]; then
             export PKG_CONFIG_PATH="$(brew --prefix libffi)/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
           fi
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF
@@ -113,7 +110,7 @@ jobs:
 
       # 防止 arm job 实际跑在 x86 runner 上：产物必须是 aarch64 ELF。
       - name: Verify arm64 binary
-        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'arm'
+        if: needs.prepare.outputs.build == 'cmake' && matrix.platform == 'linux_arm64'
         shell: bash
         run: |
           set -euo pipefail
@@ -130,7 +127,7 @@ jobs:
       # ---------- 发布 ----------
       # 使用官方 Action；它会按 runner 平台下载对应 dytes 资产并执行 publish。
       - name: Publish with dytes
-        uses: dytescn/dytes@v0.3.11
+        uses: dytescn/dytes@v0.3.14
         env:
           # 显式声明平台，避免在 ARM runner 上依赖自动探测（arm 表示 Linux ARM64）。
           DYTES_PLATFORM: ${{ matrix.platform }}
