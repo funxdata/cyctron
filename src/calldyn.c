@@ -3,6 +3,7 @@
 #include "global.h"
 #include "plugin_path.h"
 #include "log.h"
+#include "ws_subscribe.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,6 +43,11 @@ typedef struct {
 static dl_cache_entry_t g_dl_cache[DL_CACHE_MAX];
 static int g_dl_cache_count = 0;
 static pthread_mutex_t g_dl_mutex = PTHREAD_MUTEX_INITIALIZER;
+static calldyn_event_push_t g_event_push = NULL;
+
+void calldyn_set_event_push(calldyn_event_push_t fn) {
+    g_event_push = fn;
+}
 
 static char *dup_path(const char *path) {
     size_t n = strlen(path) + 1;
@@ -89,6 +95,18 @@ static DL_HANDLE dl_get(const char *path) {
             g_dl_cache[g_dl_cache_count].path = copy;
             g_dl_cache[g_dl_cache_count].handle = handle;
             g_dl_cache_count++;
+
+            // 库首次加载时注入事件推送函数（可选约定）：
+            // 库导出 `cyctron_set_event_sink(void (*)(const char *topic, const char *json))`
+            // 后即可把任务进度通过 cyctron 推送给订阅的 WebSocket 连接。
+            typedef void (*event_sink_t)(const char *topic, const char *json);
+            typedef void (*set_event_sink_t)(event_sink_t);
+            void *setter = dlsym(handle, "cyctron_set_event_sink");
+            if (setter && g_event_push) {
+                set_event_sink_t set_sink = (set_event_sink_t)setter;
+                set_sink(g_event_push);
+                log_info("[ffi] event sink injected for %s", path);
+            }
         }
     }
 

@@ -17,6 +17,7 @@
 #include "ws_message.h"
 #include "ws_command.h"
 #include "ws_worker.h"
+#include "ws_subscribe.h"
 
 struct mg_connection *g_ws_conn = NULL;
 pthread_mutex_t g_ws_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -56,6 +57,8 @@ static void ws_conn_unregister(struct mg_connection *c) {
         if (g_ws_conns[i] == c) g_ws_conns[i] = NULL;
     }
     pthread_mutex_unlock(&g_ws_conns_mutex);
+
+    ws_subscribe_remove_conn(c->id);
 
     pthread_mutex_lock(&g_ws_mutex);
     if (g_ws_conn == c) {
@@ -234,6 +237,28 @@ static void handle_call(struct mg_connection *c, const char *data, size_t len) {
     ws_call_req_free(&req);
 }
 
+static void handle_subscribe(struct mg_connection *c, const ws_command_t *req) {
+    if (!req->uuid || !req->uuid[0]) {
+        event_push_json_string_to(c, "error", "Missing uuid (topic) for subscribe");
+        return;
+    }
+    ws_subscribe_add(c->id, req->uuid, strlen(req->uuid));
+    send_event_to(c, "subscribe", req->uuid, "success");
+    log_info("[WS] Subscribe %s (conn=%llu)", req->uuid,
+             (unsigned long long)c->id);
+}
+
+static void handle_unsubscribe(struct mg_connection *c, const ws_command_t *req) {
+    if (!req->uuid || !req->uuid[0]) {
+        event_push_json_string_to(c, "error", "Missing uuid (topic) for unsubscribe");
+        return;
+    }
+    ws_subscribe_remove(c->id, req->uuid, strlen(req->uuid));
+    send_event_to(c, "unsubscribe", req->uuid, "success");
+    log_info("[WS] Unsubscribe %s (conn=%llu)", req->uuid,
+             (unsigned long long)c->id);
+}
+
 static struct mg_connection *ws_conn_find(uint64_t conn_id) {
     struct mg_connection *found = NULL;
     pthread_mutex_lock(&g_ws_conns_mutex);
@@ -251,6 +276,10 @@ static struct mg_connection *ws_conn_find(uint64_t conn_id) {
     log_debug("[WS] find conn=%llu -> %s",
               (unsigned long long)conn_id, found ? "hit" : "miss");
     return found;
+}
+
+struct mg_connection *ws_conn_by_id(uint64_t conn_id) {
+    return ws_conn_find(conn_id);
 }
 
 static void ws_call_done(uint64_t conn_id, const char *json, void *user) {
@@ -313,6 +342,10 @@ static void handle_ws_message(struct mg_connection *c, const char *data, size_t 
         handle_status(c);
     } else if (strcmp(req.cmd, "msg") == 0) {
         handle_msg(c, &req);
+    } else if (strcmp(req.cmd, "subscribe") == 0) {
+        handle_subscribe(c, &req);
+    } else if (strcmp(req.cmd, "unsubscribe") == 0) {
+        handle_unsubscribe(c, &req);
     } else if (strcmp(req.cmd, "call") == 0) {
         handle_call(c, data, len);
     } else {

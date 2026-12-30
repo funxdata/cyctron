@@ -64,6 +64,7 @@ set(CORE_SOURCES
     src/ws_message.c
     src/ws_command.c
     src/ws_worker.c
+    src/ws_subscribe.c
     src/core/uri.c
     src/core/json_validate.c
     crates/mongoose/mongoose.c

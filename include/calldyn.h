@@ -37,6 +37,10 @@ int call_local_dyn_libffi(const char *ffi_path, const char *func_name,
  */
 int call_local_dyn_socklibffi(const char *lib_name, const char *json_in, char **json_out);
 
+/** 事件推送回调（实现为 `cyctron_push_event`，由 main 在启动时注册）。 */
+typedef void (*calldyn_event_push_t)(const char *topic, const char *json);
+void calldyn_set_event_push(calldyn_event_push_t fn);
+
 #ifdef __cplusplus
 }
 #endif

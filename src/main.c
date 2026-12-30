@@ -25,6 +25,8 @@
 #include "ws_worker.h"
 #include "realtime.h"
 #include "auth.h"
+#include "calldyn.h"
+#include "ws_subscribe.h"
 
 #define PID_FILE "cyctron.pid"
 #define DEFAULT_HOST "127.0.0.1"
@@ -396,6 +398,9 @@ int main(int argc, char *argv[]) {
         }
 
         auth_configure(token, loopback_only);
+
+        // 向 calldyn 注册事件推送回调：加载实现了 `cyctron_set_event_sink` 的库时注入。
+        calldyn_set_event_push(cyctron_push_event);
 
         if (!event_pusher_init()) {
             log_error("failed to initialize event pusher");

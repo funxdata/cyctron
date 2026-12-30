@@ -17,6 +17,8 @@ extern pthread_mutex_t g_ws_mutex;
 void ws_accept_manual(struct mg_connection *c, struct mg_http_message *hm);
 void ws_ev_handler(struct mg_connection *c, int ev, void *ev_data);
 void ws_drain_call_results(void);
+/** 按连接 id 查找仍在线的 WebSocket 连接（用于事件推送）。 */
+struct mg_connection *ws_conn_by_id(uint64_t conn_id);
 
 #ifdef __cplusplus
 }
